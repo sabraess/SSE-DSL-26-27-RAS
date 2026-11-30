@@ -154,9 +154,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 		// ex. (b1State == HIGH && b2State == HIGH)
 		String op = condition.getOperator() == LogicalOperator.AND ? " && " : " || ";
 		w("(");
-		condition.getConditions().get(0).accept(this);   // récursif : peut être composée
+		condition.getLeftCondition().accept(this);   // récursif : peut être composée
 		w(op);
-		condition.getConditions().get(1).accept(this);
+		condition.getRightCondition().accept(this);
 		w(")");
 	}
 
