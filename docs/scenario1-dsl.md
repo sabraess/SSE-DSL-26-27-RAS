@@ -57,9 +57,14 @@ cd externals/langium/ArduinoML
 npm install
 npm run langium:generate
 npm run build
-node bin/cli generate ../demo/Scenario1.aml -d ../demo/generated
+node bin/cli generate ../demo/Scenario1.aml -d ../demo/generated/scenario1
 ```
-Résultat : `externals/langium/demo/generated/Scenario1.ino`
+Résultat : `externals/langium/demo/generated/scenario1/scenario1.ino`
+
+Le dossier est créé automatiquement s'il n'existe pas. Le nom du fichier vient du fichier source (`Scenario1.aml`), mis en minuscules par `src/cli/generator.ts` :
+```ts
+const generatedFilePath = `${path.join(data.destination, data.name.toLowerCase())}.ino`;
+```
 
 ---
 
@@ -87,7 +92,7 @@ export "VerySimpleAlarm"
 `sensor "button" pin 9` est lu comme `sensor("button").pin(9)` :
 - `sensor(String)` (dans `GroovuinoMLBasescript.groovy`) renvoie une Map `[pin: { n -> ... }]` ;
   `.pin(9)` appelle la closure, qui crée un `Sensor` du **kernel Java**.
-- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `SignalTransition`, `App`…)
+- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `Transition` + `SignalCondition`, `App`…)
   et enregistre chaque nom dans le `Binding` : c'est pour ça qu'on peut écrire `led` ou `off` sans guillemets.
 - `high` / `low` sont des variables du Binding qui valent `SIGNAL.HIGH` / `SIGNAL.LOW`.
 - `and` est une closure récursive, d'où plusieurs actions par état.
@@ -98,8 +103,18 @@ export "VerySimpleAlarm"
 cd kernels/jvm && mvn install          # installe kernel-jvm dans ~/.m2
 cd ../../embeddeds/groovy/GroovuinoML
 mvn clean compile assembly:single
-java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario1.groovy > generated/Scenario1.ino
+mkdir -p generated/scenario1
+java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario1.groovy > generated/scenario1/scenario1.ino
 ```
+
+Sous PowerShell (`>` écrit en UTF-16, que l'IDE Arduino refuse) :
+```powershell
+mkdir generated\scenario1 -Force
+java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario1.groovy | Out-File -Encoding ascii generated\scenario1\scenario1.ino
+```
+Résultat : `embeddeds/groovy/GroovuinoML/generated/scenario1/scenario1.ino`
+
+Ici, c'est la redirection de la commande qui crée le fichier : le programme se contente d'afficher le code (`export`), et le nom passé à `export` n'apparaît que dans le commentaire `// Application name:`.
 Le `pom.xml` a été mis à jour : Groovy 2.3 + groovy-eclipse-compiler (2014) → Groovy 4.0 + gmavenplus,
 car l'ancienne config ne fonctionne pas avec les JDK récents.
 
