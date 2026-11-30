@@ -51,9 +51,14 @@ public class GroovuinoMLModel {
 	}
 	
 	public Transition createTransition(State from, State to, Sensor sensor, SIGNAL value) {
+		return createTransition(from, to, createSignalCondition(sensor, value));
+	}
+
+	// Transition generique : n'importe quelle Condition (SignalCondition, EdgeCondition, BinaryCondition...)
+	public Transition createTransition(State from, State to, Condition condition) {
 		Transition transition = new Transition();
 		transition.setNext(to);
-		transition.setCondition(createSignalCondition(sensor, value));
+		transition.setCondition(condition);
 		from.getTransitions().add(transition);   // plusieurs transitions par etat
 		return transition;
 	}
@@ -62,6 +67,15 @@ public class GroovuinoMLModel {
 		SignalCondition condition = new SignalCondition();
 		condition.setSensor(sensor);
 		condition.setValue(value);
+		return condition;
+	}
+
+	// Condition sur un front (scenario 3) : vraie seulement au moment ou le capteur change
+	// RISING = vient d'etre appuye, FALLING = vient d'etre relache
+	public EdgeCondition createEdgeCondition(Sensor sensor, EDGE edge) {
+		EdgeCondition condition = new EdgeCondition();
+		condition.setSensor(sensor);
+		condition.setEdge(edge);
 		return condition;
 	}
 

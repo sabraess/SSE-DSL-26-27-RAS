@@ -4,6 +4,7 @@ import io.github.mosser.arduinoml.kernel.behavioral.Action
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.behavioral.Transition
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE
 import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
@@ -48,11 +49,19 @@ abstract class GroovuinoMLBasescript extends Script {
 	}
 	
 	// from state1 to state2 when sensor becomes signal [and|or sensor becomes signal]*
+	// from state1 to state2 when sensor gets pressed|released          (scenario 3 : front)
+	//   - "becomes high/low"       -> SignalCondition : vraie TANT QUE le capteur a cette valeur
+	//   - "gets pressed/released"  -> EdgeCondition   : vraie seulement AU MOMENT ou il change
 	def from(state1) {
 		[to: { state2 ->
 			[when: { sensor ->
 				[becomes: { signal ->
 					Transition transition = model().createTransition(asState(state1), asState(state2), asSensor(sensor), asSignal(signal))
+					combinators(transition)
+				},
+				gets: { edge ->
+					Transition transition = model().createTransition(asState(state1), asState(state2),
+							model().createEdgeCondition(asSensor(sensor), asEdge(edge)))
 					combinators(transition)
 				}]
 			}]
@@ -67,6 +76,10 @@ abstract class GroovuinoMLBasescript extends Script {
 				[becomes: { signal ->
 					model().combineCondition(transition, operator, model().createSignalCondition(asSensor(sensor), asSignal(signal)))
 					combinators(transition)
+				},
+				gets: { edge ->
+					model().combineCondition(transition, operator, model().createEdgeCondition(asSensor(sensor), asEdge(edge)))
+					combinators(transition)
 				}]
 			}
 		}
@@ -79,6 +92,7 @@ abstract class GroovuinoMLBasescript extends Script {
 	State asState(x) { (State) lookup(x) }
 	Sensor asSensor(x) { (Sensor) lookup(x) }
 	SIGNAL asSignal(x) { (SIGNAL) lookup(x) }
+	EDGE asEdge(x) { (EDGE) lookup(x) }
 
 	// export name
 	def export(String name) {
