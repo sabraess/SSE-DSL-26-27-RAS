@@ -4,7 +4,7 @@ import io.github.mosser.arduinoml.kernel.generator.Visitable;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.*;
 
-public abstract class Transition implements Visitable {
+public class Transition implements Visitable {
 
 	protected State next;
 	private Condition condition;

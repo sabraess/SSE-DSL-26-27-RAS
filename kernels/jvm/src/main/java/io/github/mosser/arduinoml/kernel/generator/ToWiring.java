@@ -142,7 +142,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 	public void visit(EdgeCondition condition) {
 		// front : la valeur vient de changer entre le tour précédent et maintenant
 		String n = condition.getSensor().getName();
-		if (condition.getEdge() == Edge.RISING) {
+		if (condition.getEdge() == EDGE.RISING) {
 			w(String.format("(%sState == HIGH && %sPrev == LOW)", n, n));
 		} else {
 			w(String.format("(%sState == LOW && %sPrev == HIGH)", n, n));

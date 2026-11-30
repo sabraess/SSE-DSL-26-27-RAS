@@ -10,7 +10,7 @@ import io.github.mosser.arduinoml.kernel.structural.Sensor;
 public class EdgeCondition extends Condition {
 
 	private Sensor sensor;
-	private Edge edge;
+	private EDGE edge;
 
 	public Sensor getSensor() {
 		return sensor;
@@ -20,11 +20,11 @@ public class EdgeCondition extends Condition {
 		this.sensor = sensor;
 	}
 
-	public Edge getEdge() {
+	public EDGE getEdge() {
 		return edge;
 	}
 
-	public void setEdge(Edge edge) {
+	public void setEdge(EDGE edge) {
 		this.edge = edge;
 	}
 
