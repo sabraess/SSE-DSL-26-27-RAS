@@ -7,18 +7,9 @@ import io.github.mosser.arduinoml.kernel.structural.Sensor;
 /**
  * Condition simple : « tel capteur vaut telle valeur ».
  */
-public class SignalCondition extends Condition {
+public class SignalCondition extends SensorCondition {
 
-	private Sensor sensor;
 	private SIGNAL value;
-
-	public Sensor getSensor() {
-		return sensor;
-	}
-
-	public void setSensor(Sensor sensor) {
-		this.sensor = sensor;
-	}
 
 	public SIGNAL getValue() {
 		return value;

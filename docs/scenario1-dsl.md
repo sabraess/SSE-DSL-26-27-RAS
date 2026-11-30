@@ -50,7 +50,7 @@ on {
    (`root : declaration bricks states EOF`, `state : initial? name '{' action+ transition '}'`…).
 2. Au build Maven, le plugin ANTLR génère en Java un lexer, un parser et un *listener* (`ArduinomlBaseListener`).
 3. `ModelBuilder.java` étend ce listener : pendant le parcours de l'arbre syntaxique, il crée les **objets du kernel Java**
-   (`Sensor`, `Actuator`, `State`, `SignalTransition`, `App`) et résout les noms (`led`, `on`…).
+   (`Sensor`, `Actuator`, `State`, `Transition` + `SignalCondition`, `App`) et résout les noms (`led`, `on`…).
 4. `Main.java` enchaîne : lecture du fichier → lexer → parser → `ModelBuilder` → `App` → générateur `ToWiring` du kernel → code Arduino sur la sortie standard.
 
 La grammaire fournie suffit pour ce scénario : **aucune modification n'a été nécessaire**.
@@ -101,7 +101,7 @@ export "VerySimpleAlarm"
 `sensor "button" pin 9` est lu comme `sensor("button").pin(9)` :
 - `sensor(String)` (dans `GroovuinoMLBasescript.groovy`) renvoie une Map `[pin: { n -> ... }]` ;
   `.pin(9)` appelle la closure, qui crée un `Sensor` du **kernel Java**.
-- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `SignalTransition`, `App`…)
+- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `Transition` + `SignalCondition`, `App`…)
   et enregistre chaque nom dans le `Binding` : c'est pour ça qu'on peut écrire `led` ou `off` sans guillemets.
 - `high` / `low` sont des variables du Binding qui valent `SIGNAL.HIGH` / `SIGNAL.LOW`.
 - `and` est une closure récursive, d'où plusieurs actions par état.

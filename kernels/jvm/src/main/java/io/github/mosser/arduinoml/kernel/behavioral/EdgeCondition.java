@@ -7,18 +7,9 @@ import io.github.mosser.arduinoml.kernel.structural.Sensor;
  * Condition sur un front : vraie uniquement au moment où le capteur change de valeur
  * (contrairement à SignalCondition, qui est vraie tant que le capteur a la valeur).
  */
-public class EdgeCondition extends Condition {
+public class EdgeCondition extends SensorCondition {
 
-	private Sensor sensor;
 	private EDGE edge;
-
-	public Sensor getSensor() {
-		return sensor;
-	}
-
-	public void setSensor(Sensor sensor) {
-		this.sensor = sensor;
-	}
 
 	public EDGE getEdge() {
 		return edge;

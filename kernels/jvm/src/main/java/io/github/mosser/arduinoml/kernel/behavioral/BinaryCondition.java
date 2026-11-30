@@ -11,7 +11,8 @@ import java.util.List;
 public class BinaryCondition extends Condition {
 
 	private LogicalOperator operator;
-	private List<Condition> conditions;
+	private Condition leftCondition;
+	private Condition rightCondition;
 
 	public LogicalOperator getOperator() {
 		return operator;
@@ -21,15 +22,20 @@ public class BinaryCondition extends Condition {
 		this.operator = operator;
 	}
 
-	public List<Condition> getConditions() {
-		return conditions;
+	public Condition getLeftCondition() {
+		return leftCondition;
 	}
 
-	public void setConditions(List<Condition> conditions) {
-		if (conditions == null || conditions.size() != 2) {
-			throw new IllegalArgumentException("Une BinaryCondition contient exactement 2 conditions");
-		}
-		this.conditions = conditions;
+	public void setLeftCondition(Condition leftCondition) {
+		this.leftCondition = leftCondition;
+	}
+
+	public Condition getRightCondition() {
+		return rightCondition;
+	}
+
+	public void setRightCondition(Condition rightCondition) {
+		this.rightCondition = rightCondition;
 	}
 
 	@Override
