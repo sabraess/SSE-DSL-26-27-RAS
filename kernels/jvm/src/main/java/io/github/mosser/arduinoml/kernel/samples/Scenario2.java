@@ -1,7 +1,7 @@
 package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
@@ -9,7 +9,7 @@ import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -25,16 +25,16 @@ public class Scenario2 {
 		// Le matériel
 		Sensor b1 = new Sensor();         b1.setName("b1");         b1.setPin(8);
 		Sensor b2 = new Sensor();         b2.setName("b2");         b2.setPin(9);
-		Actuator buzzer = new Actuator(); buzzer.setName("buzzer"); buzzer.setPin(11);
+		DigitalActuator buzzer = new DigitalActuator(); buzzer.setName("buzzer"); buzzer.setPin(11);
 
 		// Les états
 		State off = new State(); off.setName("off");
 		State on  = new State(); on.setName("on");
 
-		// Actions
-		Action buzzerOff = new Action(); buzzerOff.setActuator(buzzer); buzzerOff.setValue(SIGNAL.LOW);
+		// SignalAction
+		SignalAction buzzerOff = new SignalAction(); buzzerOff.setActuator(buzzer); buzzerOff.setValue(SIGNAL.LOW);
 		off.setActions(Arrays.asList(buzzerOff));
-		Action buzzerOn = new Action();  buzzerOn.setActuator(buzzer);  buzzerOn.setValue(SIGNAL.HIGH);
+		SignalAction buzzerOn = new SignalAction();  buzzerOn.setActuator(buzzer);  buzzerOn.setValue(SIGNAL.HIGH);
 		on.setActions(Arrays.asList(buzzerOn));
 
 		// Transition off -> on : b1 = HIGH ET b2 = HIGH  (BinaryCondition AND)

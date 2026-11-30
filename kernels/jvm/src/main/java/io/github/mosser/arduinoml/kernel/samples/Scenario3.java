@@ -1,14 +1,14 @@
 package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.EdgeCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -21,7 +21,7 @@ public class Scenario3 {
         button.setName("button"); 
         button.setPin(9);
 
-		Actuator led = new Actuator(); 
+		DigitalActuator led = new DigitalActuator(); 
         led.setName("led");
         led.setPin(12);
 
@@ -33,12 +33,12 @@ public class Scenario3 {
         on.setName("on");
 
 		// Actions
-		Action ledOff = new Action(); 
+		SignalAction ledOff = new SignalAction(); 
         ledOff.setActuator(led); 
         ledOff.setValue(SIGNAL.LOW);
 		off.setActions(Arrays.asList(ledOff));
 
-		Action ledOn = new Action(); 
+		SignalAction ledOn = new SignalAction(); 
         ledOn.setActuator(led); 
         ledOn.setValue(SIGNAL.HIGH);
         on.setActions(Arrays.asList(ledOn));

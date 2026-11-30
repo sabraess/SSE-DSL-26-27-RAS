@@ -1,14 +1,14 @@
 package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
-import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
 import io.github.mosser.arduinoml.kernel.behavioral.EdgeCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -28,11 +28,11 @@ public class Scenario4 {
 		button.setName("button");
 		button.setPin(9);
 
-		Actuator led = new Actuator();
+		DigitalActuator led = new DigitalActuator();
 		led.setName("led");
 		led.setPin(12);
 
-		Actuator buzzer = new Actuator();
+		DigitalActuator buzzer = new DigitalActuator();
 		buzzer.setName("buzzer");
 		buzzer.setPin(11);
 
@@ -83,8 +83,8 @@ public class Scenario4 {
 	}
 
 	// Petites fonctions utilitaires pour éviter de répéter 3 lignes à chaque fois
-	private static Action action(Actuator actuator, SIGNAL value) {
-		Action a = new Action();
+	private static SignalAction action(DigitalActuator actuator, SIGNAL value) {
+		SignalAction a = new SignalAction();
 		a.setActuator(actuator);
 		a.setValue(value);
 		return a;

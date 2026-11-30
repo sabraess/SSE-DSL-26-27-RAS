@@ -1,8 +1,10 @@
 package io.github.mosser.arduinoml.kernel.generator;
 
-import io.github.mosser.arduinoml.kernel.behavioral.*;
-import io.github.mosser.arduinoml.kernel.structural.*;
 import io.github.mosser.arduinoml.kernel.App;
+import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
+import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
+import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,9 +19,12 @@ public abstract class Visitor<T> {
 	public abstract void visit(BinaryCondition condition);
 	public abstract void visit(NotCondition condition);
 	public abstract void visit(EdgeCondition condition);
-	public abstract void visit(Action action);
-
-	public abstract void visit(Actuator actuator);
+	public abstract void visit(SignalAction action);
+	public abstract void visit(DisplayAction action);
+	public abstract void visit(TextPart part);
+	public abstract void visit(BrickStatusPart part);
+	public abstract void visit(DigitalActuator actuator);
+	public abstract void visit(LcdScreen screen);
 	public abstract void visit(Sensor sensor);
 
 
