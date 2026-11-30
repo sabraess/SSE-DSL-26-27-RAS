@@ -1,8 +1,9 @@
 package main.groovy.groovuinoml.dsl
 
-import io.github.mosser.arduinoml.kernel.behavioral.TimeUnit
 import io.github.mosser.arduinoml.kernel.behavioral.Action
 import io.github.mosser.arduinoml.kernel.behavioral.State
+import io.github.mosser.arduinoml.kernel.behavioral.Transition
+import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator
 import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
@@ -46,27 +47,39 @@ abstract class GroovuinoMLBasescript extends Script {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
 	}
 	
-	// from state1 to state2 when sensor becomes signal
+	// from state1 to state2 when sensor becomes signal [and|or sensor becomes signal]*
 	def from(state1) {
-		[to: { state2 -> 
+		[to: { state2 ->
 			[when: { sensor ->
-				[becomes: { signal -> 
-					((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-						state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
-						state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2, 
-						sensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(sensor) : (Sensor)sensor, 
-						signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
+				[becomes: { signal ->
+					Transition transition = model().createTransition(asState(state1), asState(state2), asSensor(sensor), asSignal(signal))
+					combinators(transition)
 				}]
-			},
-			after: { delay ->
-				((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-						state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1,
-						state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2,
-						delay)
 			}]
 		}]
 	}
-	
+
+	// "and" / "or" apres une condition : combine avec une nouvelle condition (BinaryCondition)
+	// closure recursive : on peut enchainer "and ... and ..." (a AND b AND c = AND(AND(a, b), c))
+	def combinators(Transition transition) {
+		def combine = { LogicalOperator operator ->
+			{ sensor ->
+				[becomes: { signal ->
+					model().combineCondition(transition, operator, model().createSignalCondition(asSensor(sensor), asSignal(signal)))
+					combinators(transition)
+				}]
+			}
+		}
+		[and: combine(LogicalOperator.AND), or: combine(LogicalOperator.OR)]
+	}
+
+	// petits utilitaires : accepter un nom entre guillemets ("button") ou une variable (button)
+	def model() { ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel() }
+	def lookup(x) { x instanceof String ? ((GroovuinoMLBinding) this.getBinding()).getVariable(x) : x }
+	State asState(x) { (State) lookup(x) }
+	Sensor asSensor(x) { (Sensor) lookup(x) }
+	SIGNAL asSignal(x) { (SIGNAL) lookup(x) }
+
 	// export name
 	def export(String name) {
 		println(((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().generateCode(name).toString())
