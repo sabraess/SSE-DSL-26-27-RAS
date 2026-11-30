@@ -163,7 +163,8 @@ public class ModelBuilder extends ArduinomlBaseListener {
     private BinaryCondition binary(LogicalOperator operator, Condition left, Condition right) {
         BinaryCondition condition = new BinaryCondition();
         condition.setOperator(operator);
-        condition.setConditions(Arrays.asList(left, right));
+        condition.setLeftCondition(left);
+        condition.setRightCondition(right);
         return condition;
     }
 
