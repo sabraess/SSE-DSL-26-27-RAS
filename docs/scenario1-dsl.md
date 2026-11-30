@@ -1,4 +1,4 @@
-# Scénario 1 — Very simple alarm, en DSL externe (Langium) et interne (Groovy)
+# Scénario 1 — Very simple alarm, en DSL externe (ANTLR) et interne (Groovy)
 
 > Appuyer sur le bouton allume la LED et le buzzer. Relâcher le bouton les éteint.
 
@@ -18,53 +18,62 @@ Le point clé du scénario 1 : la transition de retour se fait sur `LOW` (bouton
 
 ---
 
-## 1. DSL externe — Langium
+## 1. DSL externe — ANTLR
 
-**Fichier :** `externals/langium/demo/Scenario1.aml`
+**Fichier :** `externals/antlr/src/main/resources/scenario1.arduinoml`
 
 ```
-app VerySimpleAlarm initial state off {
-	bricks
-		Sensor button : 9
-		Actuator led : 12
-		Actuator buzzer : 11
+application verySimpleAlarm
 
-	states
-		off {
-			led <= LOW
-			buzzer <= LOW
-			button is HIGH => on
-		}
-		on {
-			led <= HIGH
-			buzzer <= HIGH
-			button is LOW => off
-		}
+# Déclaration des briques
+sensor button: 9
+actuator led: 12
+actuator buzzer: 11
+
+# Déclaration des états (-> marque l'état initial)
+-> off {
+    led <= LOW
+    buzzer <= LOW
+    button is HIGH => on
+}
+
+on {
+    led <= HIGH
+    buzzer <= HIGH
+    button is LOW => off
 }
 ```
 
 **Comment ça marche :**
-1. La grammaire `src/language-server/arduino-ml.langium` définit la syntaxe : `App` → `Brick*` + `State*` ; chaque `State` = `Action+` puis **une** `Transition`.
-2. `langium generate` produit le parseur et les types TypeScript de l'AST (`src/language-server/generated/ast.ts`) — c'est la **syntaxe abstraite**.
-3. Le CLI (`src/cli/index.ts`) parse le fichier `.aml`, puis `src/cli/generator.ts` parcourt l'AST et écrit le `.ino`.
-4. Les références `[State:ID]`, `[Actuator:ID]` sont résolues par Langium : écrire `=> onn` donne une erreur dans l'éditeur.
+1. La grammaire `src/main/antlr4/.../grammar/Arduinoml.g4` définit la syntaxe :
+   règles du *lexer* (tokens : `IDENTIFIER`, `PORT_NUMBER`, `SIGNAL`…) et règles du *parser*
+   (`root : declaration bricks states EOF`, `state : initial? name '{' action+ transition '}'`…).
+2. Au build Maven, le plugin ANTLR génère en Java un lexer, un parser et un *listener* (`ArduinomlBaseListener`).
+3. `ModelBuilder.java` étend ce listener : pendant le parcours de l'arbre syntaxique, il crée les **objets du kernel Java**
+   (`Sensor`, `Actuator`, `State`, `SignalTransition`, `App`) et résout les noms (`led`, `on`…).
+4. `Main.java` enchaîne : lecture du fichier → lexer → parser → `ModelBuilder` → `App` → générateur `ToWiring` du kernel → code Arduino sur la sortie standard.
 
-La grammaire du prof suffit pour ce scénario : **aucune modification n'a été nécessaire**.
+La grammaire fournie suffit pour ce scénario : **aucune modification n'a été nécessaire**.
+Seul `Main.java` a été modifié : ses messages de log vont désormais sur `stderr`, pour que la sortie standard ne contienne que le code Arduino.
+
+Limites de la grammaire actuelle (à garder en tête pour la suite) : `PORT_NUMBER` n'accepte que 1–9, 11 et 12 ;
+`IDENTIFIER` exige au moins 2 lettres, sans chiffre ni `_` (`led1` est refusé) ; une seule transition par état, sur un seul capteur.
 
 **Lancer :**
 ```bash
-cd externals/langium/ArduinoML
-npm install
-npm run langium:generate
-npm run build
-node bin/cli generate ../demo/Scenario1.aml -d ../demo/generated/scenario1
+cd kernels/jvm && mvn install          # installe kernel-jvm dans ~/.m2
+cd ../../externals/antlr
+mvn clean package
+mkdir -p generated/scenario1
+mvn -q exec:java -Dexec.args="src/main/resources/scenario1.arduinoml" > generated/scenario1/scenario1.ino
 ```
-Résultat : `externals/langium/demo/generated/scenario1/scenario1.ino`
 
-Le dossier est créé automatiquement s'il n'existe pas. Le nom du fichier vient du fichier source (`Scenario1.aml`), mis en minuscules par `src/cli/generator.ts` :
-```ts
-const generatedFilePath = `${path.join(data.destination, data.name.toLowerCase())}.ino`;
+Sous PowerShell (`>` écrit en UTF-16, que l'IDE Arduino refuse) :
+```powershell
+mkdir generated\scenario1 -Force
+mvn -q exec:java "-Dexec.args=src/main/resources/scenario1.arduinoml" | Out-File -Encoding ascii generated\scenario1\scenario1.ino
 ```
+Résultat : `externals/antlr/generated/scenario1/scenario1.ino`
 
 ---
 
@@ -92,7 +101,7 @@ export "VerySimpleAlarm"
 `sensor "button" pin 9` est lu comme `sensor("button").pin(9)` :
 - `sensor(String)` (dans `GroovuinoMLBasescript.groovy`) renvoie une Map `[pin: { n -> ... }]` ;
   `.pin(9)` appelle la closure, qui crée un `Sensor` du **kernel Java**.
-- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `Transition` + `SignalCondition`, `App`…)
+- `GroovuinoMLModel.java` construit les objets du kernel (`Sensor`, `State`, `SignalTransition`, `App`…)
   et enregistre chaque nom dans le `Binding` : c'est pour ça qu'on peut écrire `led` ou `off` sans guillemets.
 - `high` / `low` sont des variables du Binding qui valent `SIGNAL.HIGH` / `SIGNAL.LOW`.
 - `and` est une closure récursive, d'où plusieurs actions par état.
@@ -123,15 +132,15 @@ car l'ancienne config ne fonctionne pas avec les JDK récents.
 ## Vérification
 
 Les deux `.ino` générés ont la même logique que `kernels/jvm/scenario1/scenario1.ino`
-(celui du Groovy est identique ligne à ligne, à part le nom de l'application, puisqu'il utilise le même générateur ;
-celui de Langium diffère uniquement par l'indentation et `bool` au lieu de `boolean`).
+(identiques ligne à ligne, à part le nom de l'application : ANTLR et Groovy construisent tous deux
+des objets du kernel Java et utilisent le même générateur `ToWiring`).
 
 ## Pour le rapport (analyse critique)
 
-| | Langium (externe) | Groovy (interne) |
+| | ANTLR (externe) | Groovy (interne) |
 |---|---|---|
 | Syntaxe | libre, conçue pour le domaine | contrainte par Groovy (`means`, `becomes`, guillemets optionnels) |
-| Erreurs | détectées dans l'éditeur, messages clairs | à l'exécution, exceptions Groovy peu lisibles |
-| Outillage | coloration, autocomplétion, validation (LSP) | celui de l'IDE Groovy, peu adapté |
-| Réutilisation | métamodèle et générateur réécrits en TypeScript | réutilise directement le kernel Java et `ToWiring` |
-| Coût | grammaire + génération + build npm | quelques méthodes Groovy |
+| Erreurs | erreurs de syntaxe détectées par le parser (avec ligne/colonne) | à l'exécution, exceptions Groovy peu lisibles |
+| Outillage | pas d'éditeur dédié (pas de coloration ni d'autocomplétion sans travail en plus) | celui de l'IDE Groovy, peu adapté |
+| Réutilisation | réutilise le kernel Java et `ToWiring` (via `ModelBuilder`) | réutilise le kernel Java et `ToWiring` |
+| Coût | grammaire + listener qui construit le modèle | quelques méthodes Groovy |
