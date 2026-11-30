@@ -1,0 +1,21 @@
+application dualCheckAlarm
+
+# Scénario 2 : le buzzer sonne si et seulement si les deux boutons
+# sont appuyés en même temps ; relâcher au moins un bouton l'arrête.
+
+# Déclaration des briques
+sensor b1: 8
+sensor b2: 9
+actuator buzzer: 11
+
+# Déclaration des états (-> marque l'état initial)
+-> off {
+    buzzer <= LOW
+    b1 is HIGH and b2 is HIGH => on
+}
+
+on {
+    buzzer <= HIGH
+    b1 is LOW => off
+    b2 is LOW => off
+}
