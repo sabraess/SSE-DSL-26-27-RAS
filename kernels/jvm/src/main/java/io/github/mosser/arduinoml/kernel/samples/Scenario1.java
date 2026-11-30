@@ -2,8 +2,9 @@ package io.github.mosser.arduinoml.kernel.samples;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
-import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
+import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
@@ -33,13 +34,18 @@ public class Scenario1 {
 		Action a4 = new Action(); a4.setActuator(buzzer); a4.setValue(SIGNAL.HIGH);
 		on.setActions(Arrays.asList(a3, a4));
 
-		// Étapes 5 et 6 : transitions
-		SignalTransition t1 = new SignalTransition();
-		t1.setSensor(button); t1.setValue(SIGNAL.HIGH); t1.setNext(on);
-		off.setTransition(t1);
-		SignalTransition t2 = new SignalTransition();
-		t2.setSensor(button); t2.setValue(SIGNAL.LOW); t2.setNext(off);
-		on.setTransition(t2);
+		// Étapes 5 et 6 : transitions (la condition est maintenant un objet à part)
+		SignalCondition buttonPressed = new SignalCondition();
+		buttonPressed.setSensor(button); buttonPressed.setValue(SIGNAL.HIGH);
+		Transition t1 = new Transition();
+		t1.setCondition(buttonPressed); t1.setNext(on);
+		off.setTransitions(Arrays.asList(t1));
+
+		SignalCondition buttonReleased = new SignalCondition();
+		buttonReleased.setSensor(button); buttonReleased.setValue(SIGNAL.LOW);
+		Transition t2 = new Transition();
+		t2.setCondition(buttonReleased); t2.setNext(off);
+		on.setTransitions(Arrays.asList(t2));
 
 		// Étapes 1 et 3 : l'App
 		App alarme = new App();

@@ -1,13 +1,16 @@
 // Wiring code generated from an ArduinoML model
 // Application name: alarme
 
-long debounce = 200;
+unsigned long debounce = 200;        // delai minimal entre deux changements d'etat
+unsigned long lastDebounceTime = 0;
 
 enum STATE {off, on};
 STATE currentState = off;
 
-boolean buttonBounceGuard = false;
-long buttonLastDebounceTime = 0;
+int buttonState = LOW;
+int buttonPrev = LOW;
+int buttonRaw = LOW;
+unsigned long buttonLastChange = 0;
 
 void setup(){
   pinMode(9, INPUT);  // button [Sensor]
@@ -16,24 +19,33 @@ void setup(){
 }
 
 void loop() {
+	// lecture de button (anti-rebond)
+	buttonPrev = buttonState;
+	int buttonRead = digitalRead(9);
+	if (buttonRead != buttonRaw) { buttonRaw = buttonRead; buttonLastChange = millis(); }
+	if (millis() - buttonLastChange > 50) { buttonState = buttonRaw; }
+
 	switch(currentState){
 		case off:
 			digitalWrite(12,LOW);
 			digitalWrite(11,LOW);
-			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-			if( digitalRead(9) == HIGH && buttonBounceGuard) {
-				buttonLastDebounceTime = millis();
-				currentState = on;
+			if (millis() - lastDebounceTime > debounce) {
+				if (buttonState == HIGH) {
+					lastDebounceTime = millis();
+					currentState = on;
+				}
 			}
 		break;
 		case on:
 			digitalWrite(12,HIGH);
 			digitalWrite(11,HIGH);
-			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-			if( digitalRead(9) == LOW && buttonBounceGuard) {
-				buttonLastDebounceTime = millis();
-				currentState = off;
+			if (millis() - lastDebounceTime > debounce) {
+				if (buttonState == LOW) {
+					lastDebounceTime = millis();
+					currentState = off;
+				}
 			}
 		break;
 	}
 }
+
