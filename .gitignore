@@ -5,3 +5,6 @@ embeddeds/haskell/dist
 
 
 
+
+node_modules/
+target/
