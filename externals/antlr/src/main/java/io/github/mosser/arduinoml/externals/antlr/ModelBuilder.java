@@ -5,14 +5,23 @@ import io.github.mosser.arduinoml.externals.antlr.grammar.*;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
-import io.github.mosser.arduinoml.kernel.behavioral.SignalTransition;
+import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
+import io.github.mosser.arduinoml.kernel.behavioral.EdgeCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator;
+import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ModelBuilder extends ArduinomlBaseListener {
@@ -36,12 +45,12 @@ public class ModelBuilder extends ArduinomlBaseListener {
     private Map<String, Sensor>   sensors   = new HashMap<>();
     private Map<String, Actuator> actuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
-    private Map<String, Binding>  bindings  = new HashMap<>();
+    private List<Binding>         bindings  = new ArrayList<>();
 
     private class Binding { // used to support state resolution for transitions
-        String to; // name of the next state, as its instance might not have been compiled yet
-        Sensor trigger;
-        SIGNAL value;
+        State from;          // state that owns the transition
+        String to;           // name of the next state, as its instance might not have been compiled yet
+        Condition condition; // already built: sensors are declared before states
     }
 
     private State currentState = null;
@@ -57,14 +66,13 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
     @Override public void exitRoot(ArduinomlParser.RootContext ctx) {
-        // Resolving states in transitions
-        bindings.forEach((key, binding) ->  {
-            SignalTransition t = new SignalTransition();
-            t.setSensor(binding.trigger);
-            t.setValue(binding.value);
+        // Resolving states in transitions (now that every state exists)
+        for (Binding binding : bindings) {
+            Transition t = new Transition();
+            t.setCondition(binding.condition);
             t.setNext(states.get(binding.to));
-            states.get(key).setTransition(t);
-        });
+            binding.from.getTransitions().add(t);   // a state can own several transitions
+        }
         this.built = true;
     }
 
@@ -117,10 +125,57 @@ public class ModelBuilder extends ArduinomlBaseListener {
     public void enterTransition(ArduinomlParser.TransitionContext ctx) {
         // Creating a placeholder as the next state might not have been compiled yet.
         Binding toBeResolvedLater = new Binding();
-        toBeResolvedLater.to      = ctx.next.getText();
-        toBeResolvedLater.trigger = sensors.get(ctx.trigger.getText());
-        toBeResolvedLater.value   = SIGNAL.valueOf(ctx.value.getText());
-        bindings.put(currentState.getName(), toBeResolvedLater);
+        toBeResolvedLater.from      = currentState;
+        toBeResolvedLater.to        = ctx.next.getText();
+        toBeResolvedLater.condition = buildCondition(ctx.condition());
+        bindings.add(toBeResolvedLater);
+    }
+
+    /**
+     * Transforms the parse tree of a condition into kernel Condition objects (recursive).
+     *   b1 is HIGH and b2 is HIGH  ->  BinaryCondition(AND, SignalCondition(b1, HIGH), SignalCondition(b2, HIGH))
+     */
+    private Condition buildCondition(ArduinomlParser.ConditionContext ctx) {
+        if (ctx instanceof ArduinomlParser.SignalConditionContext) {
+            ArduinomlParser.SignalConditionContext c = (ArduinomlParser.SignalConditionContext) ctx;
+            SignalCondition condition = new SignalCondition();
+            condition.setSensor(sensors.get(c.trigger.getText()));
+            condition.setValue(SIGNAL.valueOf(c.value.getText()));
+            return condition;
+        }
+        if (ctx instanceof ArduinomlParser.EdgeConditionContext) {
+            // scenario 3 : "button gets pressed" -> front montant (RISING), "gets released" -> front descendant (FALLING)
+            ArduinomlParser.EdgeConditionContext c = (ArduinomlParser.EdgeConditionContext) ctx;
+            EdgeCondition condition = new EdgeCondition();
+            condition.setSensor(sensors.get(c.trigger.getText()));
+            condition.setEdge(c.edge.getText().equals("pressed") ? EDGE.RISING : EDGE.FALLING);
+            return condition;
+        }
+        if (ctx instanceof ArduinomlParser.AndConditionContext) {
+            ArduinomlParser.AndConditionContext c = (ArduinomlParser.AndConditionContext) ctx;
+            return binary(LogicalOperator.AND, buildCondition(c.left), buildCondition(c.right));
+        }
+        if (ctx instanceof ArduinomlParser.OrConditionContext) {
+            ArduinomlParser.OrConditionContext c = (ArduinomlParser.OrConditionContext) ctx;
+            return binary(LogicalOperator.OR, buildCondition(c.left), buildCondition(c.right));
+        }
+        if (ctx instanceof ArduinomlParser.NotConditionContext) {
+            NotCondition condition = new NotCondition();
+            condition.setCondition(buildCondition(((ArduinomlParser.NotConditionContext) ctx).condition()));
+            return condition;
+        }
+        if (ctx instanceof ArduinomlParser.ParenConditionContext) {
+            return buildCondition(((ArduinomlParser.ParenConditionContext) ctx).condition());
+        }
+        throw new IllegalStateException("Unknown condition: " + ctx.getText());
+    }
+
+    private BinaryCondition binary(LogicalOperator operator, Condition left, Condition right) {
+        BinaryCondition condition = new BinaryCondition();
+        condition.setOperator(operator);
+        condition.setLeftCondition(left);
+        condition.setRightCondition(right);
+        return condition;
     }
 
     @Override
@@ -128,5 +183,4 @@ public class ModelBuilder extends ArduinomlBaseListener {
         this.theApp.setInitial(this.currentState);
     }
 
-}
-
+}

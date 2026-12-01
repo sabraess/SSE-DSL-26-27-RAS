@@ -83,7 +83,8 @@ public class GroovuinoMLModel {
 	public void combineCondition(Transition transition, LogicalOperator operator, Condition added) {
 		BinaryCondition binary = new BinaryCondition();
 		binary.setOperator(operator);
-		binary.setConditions(Arrays.asList(transition.getCondition(), added));
+		binary.setLeftCondition(transition.getCondition());
+		binary.setRightCondition(added);
 		transition.setCondition(binary);
 	}
 	

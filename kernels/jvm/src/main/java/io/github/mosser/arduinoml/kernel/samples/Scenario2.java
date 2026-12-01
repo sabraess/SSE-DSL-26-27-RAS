@@ -42,7 +42,8 @@ public class Scenario2 {
 		SignalCondition b2Pressed = new SignalCondition(); b2Pressed.setSensor(b2); b2Pressed.setValue(SIGNAL.HIGH);
 		BinaryCondition bothPressed = new BinaryCondition();
 		bothPressed.setOperator(LogicalOperator.AND);
-		bothPressed.setConditions(Arrays.asList(b1Pressed, b2Pressed));
+		bothPressed.setLeftCondition(b1Pressed);
+		bothPressed.setRightCondition(b2Pressed);
 
 		Transition t1 = new Transition(); t1.setCondition(bothPressed); t1.setNext(on);
 		off.setTransitions(Arrays.asList(t1));

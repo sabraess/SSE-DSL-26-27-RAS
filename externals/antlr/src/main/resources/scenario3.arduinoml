@@ -1,0 +1,19 @@
+application stateBasedAlarm
+
+# Scénario 3 : appuyer une fois sur le bouton allume la LED,
+# appuyer à nouveau l'éteint.
+# "gets pressed" = front montant : la transition ne se déclenche qu'au moment
+# de l'appui, pas tant que le bouton reste enfoncé (sinon la LED clignoterait).
+
+sensor button: 9
+actuator led: 12
+
+-> off {
+    led <= LOW
+    button gets pressed => on
+}
+
+on {
+    led <= HIGH
+    button gets pressed => off
+}

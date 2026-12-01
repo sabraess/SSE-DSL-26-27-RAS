@@ -1,4 +1,4 @@
-# Scénario 2 : Dual-check alarm, en DSL interne (Groovy)
+# Scénario 2 : Dual-check alarm, en DSL externe (ANTLR) et interne (Groovy)
 
 > Le buzzer sonne si et seulement si les deux boutons sont appuyés en même temps. Relâcher au moins un bouton arrête le son.
 
@@ -6,7 +6,7 @@ Câblage : bouton `b1` sur D8, bouton `b2` sur D9, buzzer sur D11.
 
 ## Le modèle commun
 
-Le script décrit **exactement le même modèle** que `Scenario2.java` :
+Les deux DSL décrivent **exactement le même modèle** que `Scenario2.java` :
 
 | Élément | Valeur |
 |---|---|
@@ -14,11 +14,73 @@ Le script décrit **exactement le même modèle** que `Scenario2.java` :
 | État `off` (initial) | `buzzer ← LOW` ; si `b1 == HIGH` **ET** `b2 == HIGH` → `on` |
 | État `on` | `buzzer ← HIGH` ; si `b1 == LOW` → `off` ; si `b2 == LOW` → `off` (2 transitions) |
 
-Le point clé du scénario 2 : une transition dépend de **deux capteurs à la fois**. Le kernel d'origine ne savait pas l'exprimer, d'où l'ajout de `Condition` / `BinaryCondition` et de plusieurs transitions par état.
+Le point clé : une transition dépend de **deux capteurs à la fois**, et un état a **deux transitions**. D'où l'ajout au kernel de `Condition` / `BinaryCondition` et d'une liste de transitions par état.
 
 ---
 
-## DSL interne : Groovy (GroovuinoML)
+## 1. DSL externe : ANTLR
+
+**Fichier :** `externals/antlr/src/main/resources/scenario2.arduinoml`
+
+```
+application dualCheckAlarm
+
+sensor b1: 8
+sensor b2: 9
+actuator buzzer: 11
+
+-> off {
+    buzzer <= LOW
+    b1 is HIGH and b2 is HIGH => on
+}
+
+on {
+    buzzer <= HIGH
+    b1 is LOW => off
+    b2 is LOW => off
+}
+```
+Variante en une transition : `b1 is LOW or b2 is LOW => off`.
+
+**Grammaire (`Arduinoml.g4`) : 3 modifications**
+
+| Avant | Après | Pourquoi |
+|---|---|---|
+| `action+ transition` | `action+ transition*` | Plusieurs transitions par état |
+| `transition : trigger 'is' value '=>' next` | `transition : condition '=>' next` | Conditions composées |
+| `IDENTIFIER : LOWERCASE (LOWERCASE\|UPPERCASE)+` | `… (LOWERCASE\|UPPERCASE\|DIGIT)+` | Autoriser `b1`, `b2` |
+
+```
+condition   :   '(' condition ')'                           # parenCondition
+            |   'not' condition                             # notCondition
+            |   left=condition 'and' right=condition        # andCondition
+            |   left=condition 'or'  right=condition        # orCondition
+            |   trigger=IDENTIFIER 'is' value=SIGNAL        # signalCondition
+            ;
+```
+Les alternatives écrites en premier sont prioritaires : parenthèses > `not` > `and` > `or`. Les labels `# …` génèrent une classe par alternative (`AndConditionContext`…). Bonus : `PORT_NUMBER` accepte les broches 1 à 13.
+
+**`ModelBuilder.java`** : la méthode récursive `buildCondition` transforme l'arbre d'une condition en objets du kernel.
+
+| Nœud de l'arbre | Objet du kernel |
+|---|---|
+| `b1 is HIGH` | `SignalCondition(b1, HIGH)` |
+| `… and …` / `… or …` | `BinaryCondition(AND / OR, gauche, droite)` (appel récursif sur les 2 côtés) |
+| `not …` | `NotCondition(…)` |
+| `( … )` | la condition intérieure (les parenthèses ne servent qu'au parsing) |
+
+Les transitions en attente sont stockées dans une **liste**, puis ajoutées à leur état à la fin (`exitRoot`), une fois tous les états connus.
+
+**Lancer** (depuis `externals/antlr`) :
+```powershell
+mvn clean package
+mkdir generated\scenario2 -Force
+mvn -q exec:java "-Dexec.args=src/main/resources/scenario2.arduinoml" | Out-File -Encoding ascii generated\scenario2\scenario2.ino
+```
+
+---
+
+## 2. DSL interne : Groovy (GroovuinoML)
 
 **Fichier :** `embeddeds/groovy/GroovuinoML/scripts/Scenario2.groovy`
 
@@ -38,49 +100,36 @@ from on to off when b2 becomes low
 
 export "DualCheckAlarm"
 ```
-
-La sortie de `on` peut aussi s'écrire en une seule transition avec `or` :
-```groovy
-from on to off when b1 becomes low or b2 becomes low
-```
+Variante en une transition : `from on to off when b1 becomes low or b2 becomes low`.
 
 **Comment ça marche :**
-- `from off to on when b1 becomes high and b2 becomes high` est lu par Groovy comme
-  `from(off).to(on).when(b1).becomes(high).and(b2).becomes(high)`.
-- `becomes(high)` crée la `Transition` avec une `SignalCondition(b1, HIGH)` et renvoie une Map `[and: …, or: …]`.
-- `and(b2).becomes(high)` remplace la condition de la transition par
-  `BinaryCondition(AND, SignalCondition(b1, HIGH), SignalCondition(b2, HIGH))`.
+- La ligne `from off to on when b1 becomes high and b2 becomes high` est lue comme `from(off).to(on).when(b1).becomes(high).and(b2).becomes(high)`.
+- `becomes(high)` crée la `Transition` avec une `SignalCondition(b1, HIGH)` et renvoie `[and: …, or: …]`.
+- `and(b2).becomes(high)` remplace la condition par `BinaryCondition(AND, SignalCondition(b1, HIGH), SignalCondition(b2, HIGH))`.
 - C'est récursif : `a … and b … and c …` donne `AND(AND(a, b), c)`.
-- Deux lignes `from on to off …` ajoutent **deux** transitions à l'état `on` (`State` a une liste de transitions).
+- Deux lignes `from on to off …` ajoutent deux transitions à l'état `on`.
 
-**Modifications du DSL** (`src/main/groovy/groovuinoml/dsl/`) :
+**Fichiers modifiés** (`src/main/groovy/groovuinoml/dsl/`) :
 
 | Fichier | Changement |
 |---|---|
-| `GroovuinoMLBasescript.groovy` | `becomes` renvoie `[and: …, or: …]` (méthode `combinators`, récursive) ; petits utilitaires `asState`, `asSensor`, `asSignal` pour accepter `"b1"` ou `b1` |
-| `GroovuinoMLModel.java` | `createTransition` renvoie la `Transition` ; nouvelles méthodes `createSignalCondition` et `combineCondition` (crée la `BinaryCondition`) |
+| `GroovuinoMLBasescript.groovy` | `becomes` renvoie `[and: …, or: …]` (méthode récursive `combinators`) ; utilitaires `asState`, `asSensor`, `asSignal` |
+| `GroovuinoMLModel.java` | `createTransition` renvoie la `Transition` ; nouvelles méthodes `createSignalCondition` et `combineCondition` |
 
-**Lancer :**
-```bash
-cd kernels/jvm && mvn install
-cd ../../embeddeds/groovy/GroovuinoML
-mvn clean compile assembly:single
-mkdir -p generated/scenario2
-java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario2.groovy | Out-File -Encoding ascii generated\scenario2\scenario2.ino
-```
-
-Sous PowerShell :
+**Lancer** (depuis `embeddeds/groovy/GroovuinoML`) :
 ```powershell
+mvn clean compile assembly:single
 mkdir generated\scenario2 -Force
 java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario2.groovy | Out-File -Encoding ascii generated\scenario2\scenario2.ino
 ```
-Résultat : `embeddeds/groovy/GroovuinoML/generated/scenario2/scenario2.ino`
 
 ---
 
-## Vérification
+## Prérequis et vérification
 
-Le `.ino` généré est identique ligne à ligne à celui de `Scenario2.java`, à part le nom de l'application, puisque c'est le même générateur `ToWiring`. Extrait :
+Avant tout : `cd kernels/jvm; mvn clean install` (à refaire après chaque modification du kernel).
+
+Les deux `.ino` doivent être identiques à celui de `Scenario2.java`, à part le nom de l'application (même générateur `ToWiring`) :
 
 ```cpp
 case off:
@@ -101,5 +150,10 @@ case on:
 
 ## Pour le rapport (analyse critique)
 
-- La syntaxe `when b1 becomes high and b2 becomes high` est proche de l'énoncé, mais **sans parenthèses** : `a and b or c` est lu de gauche à droite, `(a AND b) OR c`. Exprimer `a AND (b OR c)` est impossible dans ce DSL interne, alors qu'une grammaire externe pourrait l'autoriser.
-- Le mot `and` sert à deux choses selon le contexte : enchaîner des **actions** dans `state … means …` et combiner des **conditions** dans `from … when …`. C'est naturel à lire, mais ça peut surprendre l'utilisateur.
+| | ANTLR (externe) | Groovy (interne) |
+|---|---|---|
+| Conditions | parenthèses et priorités (`not` > `and` > `or`) | lues de gauche à droite, sans parenthèses : `a AND (b OR c)` est impossible |
+| Mots-clés | `and`, `or`, `not`, `is` deviennent réservés | `and` a deux sens : enchaîner des actions (`means`) et combiner des conditions (`when`) |
+| Coût de l'ajout | 3 règles de grammaire + `buildCondition` | une closure récursive + 2 méthodes |
+
+À faire dans les deux DSL : un capteur inconnu dans une condition (`b3 is HIGH` sans `sensor b3`) n'est pas signalé clairement. Une étape de **validation** devra le détecter.

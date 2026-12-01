@@ -1,4 +1,4 @@
-# Scénario 3 : State-based alarm, en DSL interne (Groovy)
+# Scénario 3 : State-based alarm, en DSL externe (ANTLR) et interne (Groovy)
 
 > Appuyer une fois sur le bouton allume la LED. Appuyer à nouveau l'éteint.
 
@@ -6,7 +6,7 @@ Câblage : bouton sur D9, LED sur D12.
 
 ## Le modèle commun
 
-Le script décrit **exactement le même modèle** que `Scenario3.java` :
+Les deux DSL décrivent **exactement le même modèle** que `Scenario3.java` :
 
 | Élément | Valeur |
 |---|---|
@@ -16,7 +16,51 @@ Le script décrit **exactement le même modèle** que `Scenario3.java` :
 
 Le point clé du scénario 3 : la transition réagit à un **appui** (un *front* : le bouton passe de LOW à HIGH), pas à un **état** (le bouton vaut HIGH).
 Avec `becomes high`, la condition resterait vraie tant que le doigt est sur le bouton, et la LED basculerait toutes les 200 ms (le debounce) : elle clignoterait.
-Le kernel sait déjà représenter un front (`EdgeCondition` + `EDGE.RISING`) ; il manquait seulement **un mot dans le DSL** pour l'écrire.
+Le kernel sait déjà représenter un front (`EdgeCondition` + `EDGE.RISING`) ; il manquait seulement **un mot dans chaque DSL** pour l'écrire.
+Le même mot est utilisé dans les deux langages : **`gets pressed`** / **`gets released`** (à côté de `is HIGH/LOW` en ANTLR, `becomes high/low` en Groovy).
+
+---
+
+## DSL externe : ANTLR
+
+**Fichier :** `externals/antlr/src/main/resources/scenario3.arduinoml`
+
+```
+application stateBasedAlarm
+
+sensor button: 9
+actuator led: 12
+
+-> off {
+    led <= LOW
+    button gets pressed => on
+}
+
+on {
+    led <= HIGH
+    button gets pressed => off
+}
+```
+
+**Modifications :**
+
+| Fichier | Changement |
+|---|---|
+| `grammar/Arduinoml.g4` | nouvelle alternative de `condition` : `trigger=IDENTIFIER 'gets' edge=('pressed' \| 'released')  # edgeCondition` |
+| `ModelBuilder.java` | dans `buildCondition`, le cas `EdgeConditionContext` crée une `EdgeCondition` (`pressed` → `RISING`, `released` → `FALLING`) |
+
+Comme c'est une alternative de `condition`, elle se combine avec `and` / `or` / `not` / parenthèses sans rien ajouter.
+`pressed` et `released` deviennent des mots réservés : on ne peut plus les utiliser comme nom de brique ou d'état.
+
+**Lancer :**
+```powershell
+cd kernels\jvm
+mvn install
+cd ..\..\externals\antlr
+mvn clean package
+mkdir generated\scenario3 -Force
+mvn -q exec:java "-Dexec.args=src/main/resources/scenario3.arduinoml" | Out-File -Encoding ascii generated\scenario3\scenario3.ino
+```
 
 ---
 
@@ -74,8 +118,8 @@ java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\Scenario3.groo
 
 ## Vérification
 
-`generated/scenario3/scenario3.ino` est identique ligne à ligne à `kernels/jvm/scenario3/scenario3.ino`, à part le nom de l'application.
-Les scénarios 1 et 2 en Groovy génèrent toujours le même code qu'avant.
+Les deux `generated/scenario3/scenario3.ino` (ANTLR et Groovy) sont identiques ligne à ligne à `kernels/jvm/scenario3/scenario3.ino`, à part le nom de l'application.
+Les scénarios 1 et 2 génèrent toujours le même code qu'avant, dans les deux DSL.
 
 Sur la carte : un appui = **un seul** changement d'état, même en gardant le doigt appuyé.
 
