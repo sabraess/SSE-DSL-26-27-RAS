@@ -16,7 +16,8 @@ import java.nio.file.Paths;
 public class Main {
 
     public static void main (String[] args) throws Exception {
-        System.err.println("\n\nRunning the ANTLR compiler for ArduinoML");
+        // Les messages de log vont sur stderr pour que stdout ne contienne que le code Arduino
+        System.err.println("Running the ANTLR compiler for ArduinoML");
 
         CharStream stream = getCharStream(args);
         App theApp = buildModel(stream);
