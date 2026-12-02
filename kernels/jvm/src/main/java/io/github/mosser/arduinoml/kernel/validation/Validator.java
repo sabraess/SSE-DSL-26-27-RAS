@@ -17,6 +17,8 @@ import io.github.mosser.arduinoml.kernel.structural.AnalogActuator;
 import io.github.mosser.arduinoml.kernel.structural.AnalogSensor;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
+import io.github.mosser.arduinoml.kernel.structural.DisplayableBrick;
+import io.github.mosser.arduinoml.kernel.behavioral.BrickStatusPart;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,7 +44,7 @@ public class Validator {
 		for (State state : app.getStates()) {
 			for (Action action : state.getActions()) {
 				if (action instanceof DisplayAction) {
-					checkDisplay(state, (DisplayAction) action);
+					checkDisplay(app, state, (DisplayAction) action);
 				}
 				if (action instanceof AnalogAction) {
 					checkAnalogAction(state, (AnalogAction) action);
@@ -139,9 +141,18 @@ public class Validator {
 	}
 
 	/** Un message doit tenir sur l'écran : ligne existante, longueur maximale, pas de guillemet. */
-	private void checkDisplay(State state, DisplayAction action) {
+	private void checkDisplay(App app, State state, DisplayAction action) {
 		LcdScreen screen = action.getScreen();
 		String where = "Etat '" + state.getName() + "' : ";
+
+		if (screen == null) {
+			errors.add(where + "affichage sans ecran");
+			return;
+		}
+
+		if (!app.getBricks().contains(screen)) {
+			errors.add(where + "l'ecran '" + screen.getName() + "' n'est pas declare dans les briques");
+		}
 
 		if (action.getLine() < 0 || action.getLine() >= screen.getRowSize()) {
 			errors.add(where + "la ligne " + action.getLine() + " n'existe pas sur l'ecran '"
@@ -158,6 +169,13 @@ public class Validator {
 				String text = ((TextPart) part).getText();
 				if (text != null && (text.contains("\"") || text.contains("\\"))) {
 					errors.add(where + "le texte \"" + text + "\" contient un caractere interdit (\" ou \\)");
+				}
+			} else if (part instanceof BrickStatusPart) {
+				DisplayableBrick brick = ((BrickStatusPart) part).getBrick();
+				if (brick == null) {
+					errors.add(where + "etat affiche sans brique");
+				} else if (!app.getBricks().contains(brick)) {
+					errors.add(where + "la brique '" + brick.getName() + "' n'est pas declaree dans les briques");
 				}
 			}
 		}

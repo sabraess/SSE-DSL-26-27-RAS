@@ -10,7 +10,7 @@ REM Se placer dans le dossier du script (kernels\jvm), d'ou qu'on le lance
 cd /d "%~dp0"
 
 REM --- Liste des scenarios a generer : ajouter les nouveaux ici ---
-set SCENARIOS=Scenario1 Scenario2 Scenario3 Scenario4 ScenarioLcdHello ScenarioFireAlarm
+set SCENARIOS=Scenario1 Scenario2 Scenario3 Scenario4 ScenarioLcdHello ScenarioLcd ScenarioFireAlarm
 
 echo [1/2] Compilation du kernel...
 if exist out rmdir /s /q out
