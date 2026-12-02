@@ -13,6 +13,7 @@ import io.github.mosser.arduinoml.kernel.structural.BUS;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.validation.Validator;
 
 public class GroovuinoMLModel {
 	private List<Brick> bricks;
@@ -87,6 +88,13 @@ public class GroovuinoMLModel {
 		app.setBricks(this.bricks);
 		app.setStates(this.states);
 		app.setInitial(this.initialState);
+
+		List<String> errors = new Validator().validate(app);
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return null;
+		}
+
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);
 		

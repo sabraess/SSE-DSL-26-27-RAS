@@ -52,7 +52,7 @@ abstract class GroovuinoMLBasescript extends Script {
 			},
 			displays: { Object... parts ->
 				DisplayAction action = new DisplayAction()
-				action.setScreen(brick instanceof String ? (LcdScreen)((GroovuinoMLBinding)this.getBinding()).getVariable(brick) : (LcdScreen)brick)
+				action.setScreen(actuator instanceof String ? (LcdScreen)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (LcdScreen)actuator)
 				for (Object part : parts) {
 					if (part instanceof String) {
 						TextPart text = new TextPart()

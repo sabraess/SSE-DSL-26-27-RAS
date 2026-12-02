@@ -8,6 +8,8 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.BUS;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
+import io.github.mosser.arduinoml.kernel.validation.Validator;
+import java.util.List;
 
 import java.util.Arrays;
 
@@ -37,6 +39,12 @@ public class ScenarioLcdHello {
 		app.setStates(Arrays.asList(displaying));
 		app.setInitial(displaying);
 
+		List<String> errors = new Validator().validate(app);
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return;
+		}
+		
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);
 		System.out.println(codeGenerator.getResult());
