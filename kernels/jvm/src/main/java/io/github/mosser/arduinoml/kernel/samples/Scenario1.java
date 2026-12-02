@@ -84,4 +84,4 @@ public class Scenario1 {
 		alarme.accept(codeGenerator);
 		System.out.println(codeGenerator.getResult());
 	}
-}
+}

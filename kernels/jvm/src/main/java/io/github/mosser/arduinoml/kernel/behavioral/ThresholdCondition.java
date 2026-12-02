@@ -1,6 +1,8 @@
 package io.github.mosser.arduinoml.kernel.behavioral;
 
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
+import io.github.mosser.arduinoml.kernel.structural.AnalogSensor;
+import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
 /**
  * Condition sur un capteur analogique : « valeur COMPARATOR seuil » (ex. temp > 600).
@@ -9,6 +11,22 @@ import io.github.mosser.arduinoml.kernel.generator.Visitor;
  * C'est une Condition comme les autres : elle se combine avec AND / OR / NOT.
  */
 public class ThresholdCondition extends SensorCondition {
+
+	private AnalogSensor sensor;
+
+	@Override
+	public AnalogSensor getSensor() {
+		return sensor;
+	}
+
+	public void setSensor(AnalogSensor sensor) {
+		this.sensor = sensor;
+	}
+
+	@Override
+	public void setSensor(Sensor sensor) {
+		this.sensor = requireType(sensor, AnalogSensor.class, "ThresholdCondition");
+	}
 
 	private Comparator comparator;
 	private int threshold;
