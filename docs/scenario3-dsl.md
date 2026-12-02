@@ -1,6 +1,6 @@
 # Scénario 3 : State-based alarm, en DSL externe (ANTLR) et interne (Groovy)
 
-> Appuyer une fois sur le bouton allume la LED. Appuyer à nouveau l'éteint.
+> Un appui sur le bouton allume la LED. L'appui suivant l'éteint.
 
 Câblage : bouton sur D9, LED sur D12.
 
@@ -11,17 +11,23 @@ Les deux DSL décrivent **exactement le même modèle** que `Scenario3.java` :
 | Élément | Valeur |
 |---|---|
 | Briques | `button` (Sensor, 9), `led` (Actuator, 12) |
-| État `off` (initial) | `led ← LOW` ; si `button` vient d'être **appuyé** (front montant) → `on` |
-| État `on` | `led ← HIGH` ; si `button` vient d'être **appuyé** (front montant) → `off` |
+| État `off` (initial) | `led ← LOW` ; si `button` **vient d'être appuyé** → `on` |
+| État `on` | `led ← HIGH` ; si `button` **vient d'être appuyé** → `off` |
 
-Le point clé du scénario 3 : la transition réagit à un **appui** (un *front* : le bouton passe de LOW à HIGH), pas à un **état** (le bouton vaut HIGH).
-Avec `becomes high`, la condition resterait vraie tant que le doigt est sur le bouton, et la LED basculerait toutes les 200 ms (le debounce) : elle clignoterait.
-Le kernel sait déjà représenter un front (`EdgeCondition` + `EDGE.RISING`) ; il manquait seulement **un mot dans chaque DSL** pour l'écrire.
-Le même mot est utilisé dans les deux langages : **`gets pressed`** / **`gets released`** (à côté de `is HIGH/LOW` en ANTLR, `becomes high/low` en Groovy).
+Le point clé : la transition réagit à un **appui** (un *front* : le bouton passe de LOW à HIGH), pas à un **état** (le bouton vaut HIGH).
+Avec `button is HIGH`, la condition reste vraie tant que le doigt est sur le bouton : la LED basculerait toutes les 200 ms (le debounce) et clignoterait.
+
+Le kernel sait déjà représenter un front (`EdgeCondition` + `EDGE.RISING`). Il manquait seulement **un mot dans chaque DSL**, le même dans les deux : **`gets pressed`** / **`gets released`**.
+
+| Syntaxe | Condition du kernel | Vraie… |
+|---|---|---|
+| `is HIGH` (ANTLR) / `becomes high` (Groovy) | `SignalCondition` | **tant que** le bouton est appuyé |
+| `gets pressed` | `EdgeCondition(RISING)` | **au moment où** il est appuyé |
+| `gets released` | `EdgeCondition(FALLING)` | **au moment où** il est relâché |
 
 ---
 
-## DSL externe : ANTLR
+## 1. DSL externe : ANTLR
 
 **Fichier :** `externals/antlr/src/main/resources/scenario3.arduinoml`
 
@@ -46,17 +52,13 @@ on {
 
 | Fichier | Changement |
 |---|---|
-| `grammar/Arduinoml.g4` | nouvelle alternative de `condition` : `trigger=IDENTIFIER 'gets' edge=('pressed' \| 'released')  # edgeCondition` |
-| `ModelBuilder.java` | dans `buildCondition`, le cas `EdgeConditionContext` crée une `EdgeCondition` (`pressed` → `RISING`, `released` → `FALLING`) |
+| `Arduinoml.g4` | une alternative de plus dans `condition` : `trigger=IDENTIFIER 'gets' edge=('pressed' \| 'released')  # edgeCondition` |
+| `ModelBuilder.java` | un cas de plus dans `buildCondition` : `EdgeConditionContext` → `EdgeCondition` (`pressed` → `RISING`, `released` → `FALLING`) |
 
-Comme c'est une alternative de `condition`, elle se combine avec `and` / `or` / `not` / parenthèses sans rien ajouter.
-`pressed` et `released` deviennent des mots réservés : on ne peut plus les utiliser comme nom de brique ou d'état.
+C'est une alternative de `condition` comme les autres : elle se combine donc avec `and` / `or` / `not` / parenthèses sans rien ajouter.
 
-**Lancer :**
+**Lancer** (depuis `externals/antlr`) :
 ```powershell
-cd kernels\jvm
-mvn install
-cd ..\..\externals\antlr
 mvn clean package
 mkdir generated\scenario3 -Force
 mvn -q exec:java "-Dexec.args=src/main/resources/scenario3.arduinoml" | Out-File -Encoding ascii generated\scenario3\scenario3.ino
@@ -64,7 +66,7 @@ mvn -q exec:java "-Dexec.args=src/main/resources/scenario3.arduinoml" | Out-File
 
 ---
 
-## DSL interne : Groovy (GroovuinoML)
+## 2. DSL interne : Groovy (GroovuinoML)
 
 **Fichier :** `embeddeds/groovy/GroovuinoML/scripts/Scenario3.groovy`
 
@@ -83,98 +85,54 @@ from on to off when button gets pressed
 export "StateBasedAlarm"
 ```
 
-**Le nouveau vocabulaire :**
+`from off to on when button gets pressed` est lu comme `from(off).to(on).when(button).gets(pressed)` : il suffit d'ajouter la clé `gets` à côté de `becomes` dans la Map renvoyée par `when`.
 
-| Syntaxe | Condition créée dans le kernel | Vraie… |
-|---|---|---|
-| `button becomes high` / `low` | `SignalCondition(button, HIGH/LOW)` | **tant que** le bouton a cette valeur |
-| `button gets pressed` | `EdgeCondition(button, RISING)` | **au moment où** le bouton est appuyé |
-| `button gets released` | `EdgeCondition(button, FALLING)` | **au moment où** le bouton est relâché |
-
-`gets` se combine aussi avec `and` / `or` : `when b1 gets pressed and b2 becomes high`.
-
-Pourquoi `gets` et pas `is pressed` : `is` existe déjà sur tous les objets Groovy (`a.is(b)` teste l'identité), donc `button is pressed` appellerait cette méthode au lieu de la nôtre.
-
-**Modifications du DSL** (`src/main/groovy/groovuinoml/dsl/`) :
+**Modifications** (`src/main/groovy/groovuinoml/dsl/`) :
 
 | Fichier | Changement |
 |---|---|
-| `GroovuinoMLDSL.groovy` | ajoute les mots `pressed` (= `EDGE.RISING`) et `released` (= `EDGE.FALLING`) dans le Binding ; supprime l'import de `TimeUnit`, qui n'existe plus dans le nouveau kernel (le DSL ne compilait plus contre lui) |
-| `GroovuinoMLBasescript.groovy` | ajoute la clé `gets` à côté de `becomes` (dans `from…when` et dans `combinators`) ; utilitaire `asEdge` |
-| `GroovuinoMLModel.java` | `createEdgeCondition(sensor, edge)` ; `createTransition(from, to, condition)` générique, réutilisée par l'ancienne version |
+| `GroovuinoMLDSL.groovy` | les mots `pressed` (= `EDGE.RISING`) et `released` (= `EDGE.FALLING`) dans le Binding |
+| `GroovuinoMLBasescript.groovy` | la clé `gets` dans `from…when` et dans `combinators` (donc `gets` marche aussi après `and` / `or`) |
+| `GroovuinoMLModel.java` | `createEdgeCondition(sensor, edge)` et `createTransition(from, to, condition)` générique |
 
-Aucune modification du kernel ni du générateur : `ToWiring` sait déjà générer une `EdgeCondition`
-(`buttonState == HIGH && buttonPrev == LOW`).
+Pourquoi `gets` et pas `is pressed` : `is` existe déjà sur tous les objets Groovy (`a.is(b)` teste l'identité) et serait appelé à la place de notre mot.
 
-**Lancer :**
+**Lancer** (depuis `embeddeds/groovy/GroovuinoML`) :
 ```powershell
-cd kernels\jvm
-mvn install
-cd ..\..\embeddeds\groovy\GroovuinoML
 mvn clean compile assembly:single
 mkdir generated\scenario3 -Force
-java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\Scenario3.groovy | Out-File -Encoding ascii generated\scenario3\scenario3.ino
+java -jar target/dsl-groovy-1.0-jar-with-dependencies.jar scripts/Scenario3.groovy | Out-File -Encoding ascii generated\scenario3\scenario3.ino
 ```
-
-## Vérification
-
-Les deux `generated/scenario3/scenario3.ino` (ANTLR et Groovy) sont identiques ligne à ligne à `kernels/jvm/scenario3/scenario3.ino`, à part le nom de l'application.
-Les scénarios 1 et 2 génèrent toujours le même code qu'avant, dans les deux DSL.
-
-Sur la carte : un appui = **un seul** changement d'état, même en gardant le doigt appuyé.
 
 ---
 
-## Fiche : comprendre le DSL Groovy pour savoir où modifier
+## Prérequis et vérification
 
-### 1. Les 4 fichiers et leur rôle
+Avant tout : `cd kernels/jvm; mvn clean install`. Le kernel n'a pas été modifié pour ce scénario.
 
-```
-scripts/ScenarioX.groovy          ← ce qu'écrit l'utilisateur (le programme dans votre langage)
-        │  exécuté par
-GroovuinoML.java (main)           ← lit le fichier passé en argument
-        │
-GroovuinoMLDSL.groovy             ← prépare l'exécution : le Binding (variables connues : high, low, pressed…)
-        │                            et la classe de base du script
-GroovuinoMLBasescript.groovy      ← LE VOCABULAIRE : chaque mot du langage (sensor, state, from, when,
-        │                            becomes, gets, and, export…) est une méthode ou une clé de Map ici
-GroovuinoMLModel.java             ← construit les objets du kernel (Sensor, State, Transition, Condition…)
-        │
-kernel (kernels/jvm)              ← métamodèle + générateur ToWiring → code .ino
+Les deux `.ino` sont identiques à celui de `Scenario3.java`, à part le nom de l'application. Le front se traduit par une comparaison avec la valeur du tour précédent :
+
+```cpp
+case off:
+  digitalWrite(12,LOW);
+  if (buttonState == HIGH && buttonPrev == LOW) currentState = on;    // vient d'être appuyé
+case on:
+  digitalWrite(12,HIGH);
+  if (buttonState == HIGH && buttonPrev == LOW) currentState = off;
 ```
 
-### 2. Comment Groovy lit une phrase
+| Je fais | Attendu |
+|---|---|
+| J'appuie et je relâche | La LED s'allume et reste allumée |
+| J'appuie à nouveau | La LED s'éteint |
+| Je garde le doigt appuyé | **Un seul** changement, pas de clignotement |
 
-Groovy permet d'enchaîner des appels **sans points ni parenthèses** (*command chains*), en alternant `méthode argument` :
+## Pour le rapport (analyse critique)
 
-```
-from off to on when button gets pressed
-=  from(off).to(on).when(button).gets(pressed)
-```
+| | ANTLR (externe) | Groovy (interne) |
+|---|---|---|
+| Coût de l'ajout | 1 alternative de grammaire + 1 cas dans `buildCondition` | 1 clé `gets` + 2 variables dans le Binding + 1 méthode |
+| Mots réservés | `gets`, `pressed`, `released` ne peuvent plus nommer une brique ou un état | idem : `pressed` et `released` sont des variables du Binding |
+| Contrainte du langage hôte | aucune | `is` est déjà pris par Groovy, d'où `gets` |
 
-- `from(off)` est une **méthode** du Basescript ; elle renvoie une **Map** `[to: { … }]`.
-- `.to(on)` : Groovy cherche `to` dans la Map, trouve une **closure** et l'appelle avec `on`. Elle renvoie une nouvelle Map `[when: …]`.
-- Et ainsi de suite : chaque mot renvoie une Map qui propose **les mots qui peuvent venir ensuite**.
-
-→ **La grammaire du DSL interne, c'est l'imbrication de ces Maps.** Pour savoir quels mots sont autorisés après `when button`, on regarde les clés de la Map renvoyée par `when` : `becomes` et `gets`.
-
-D'où viennent `off`, `button`, `high`, `pressed` sans guillemets ? Ce sont des **variables du Binding** :
-- `high`, `low`, `pressed`, `released` sont ajoutées au démarrage dans `GroovuinoMLDSL.groovy` ;
-- `button`, `led`, `off`, `on` sont ajoutées par `GroovuinoMLModel.java` quand on les déclare (`binding.setVariable(name, …)`).
-
-### 3. Ajouter un mot au langage : la recette
-
-C'est exactement ce qui a été fait pour le scénario 3, et ce qu'il faudra refaire pour l'extension :
-
-1. **Le kernel sait-il représenter l'idée ?** Chercher la classe dans `kernels/jvm/.../behavioral` (ici `EdgeCondition`). Si elle n'existe pas → l'ajouter au kernel **et** au générateur `ToWiring` d'abord.
-2. **`GroovuinoMLModel.java`** : ajouter une méthode qui crée cet objet du kernel (`createEdgeCondition`).
-3. **`GroovuinoMLBasescript.groovy`** : ajouter le mot à l'endroit de la phrase où il doit apparaître (la clé `gets` dans la Map renvoyée par `when`), qui appelle la méthode du Model.
-4. **`GroovuinoMLDSL.groovy`** : si le mot a besoin de valeurs nouvelles (`pressed`, `released`), les mettre dans le Binding.
-5. **Écrire un script** dans `scripts/`, générer le `.ino`, le comparer avec la version Java du kernel, tester sur la carte.
-
-### 4. Pièges à connaître
-
-- **Mots réservés / déjà pris** : éviter `is`, `in`, `as`, `if`… (mots-clés ou méthodes existantes de Groovy).
-- **Nombre de mots** : une command chain doit alterner `mot argument`. Une phrase qui finit par un mot seul (`when button pressed`) est lue comme une *propriété*, pas comme un appel : rien ne se passe.
-- **Encodage** : sous PowerShell, toujours `| Out-File -Encoding ascii`, jamais `>` (UTF-16, refusé par l'IDE Arduino).
-- **Kernel installé** : après toute modification du kernel, refaire `mvn install` dans `kernels/jvm`, sinon le DSL compile contre l'ancienne version (c'est pour ça que l'import de `TimeUnit` passait encore chez vous).
+Piège à signaler (validation) : `b1 gets pressed and b2 gets pressed` est accepté mais ne se déclenche presque jamais, car il faudrait appuyer sur les deux boutons pendant le même tour de `loop()`.
