@@ -13,7 +13,6 @@ import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
@@ -43,7 +42,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
      *******************/
 
     private Map<String, Sensor>   sensors   = new HashMap<>();
-    private Map<String, Actuator> actuators = new HashMap<>();
+    private Map<String, DigitalActuator> actuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
     private List<Binding>         bindings  = new ArrayList<>();
 

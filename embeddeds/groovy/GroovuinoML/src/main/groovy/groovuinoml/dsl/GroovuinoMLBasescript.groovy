@@ -111,7 +111,10 @@ abstract class GroovuinoMLBasescript extends Script {
 
 	// export name
 	def export(String name) {
-		println(((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().generateCode(name).toString())
+		def code = model().generateCode(name)
+		if (code != null) {
+			println(code.toString())
+		}
 	}
 	
 	// disable run method while running
