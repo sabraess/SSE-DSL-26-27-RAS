@@ -16,6 +16,7 @@ import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 import io.github.mosser.arduinoml.kernel.validation.Validator;
 
 import java.util.Arrays;
@@ -36,7 +37,7 @@ public class ScenarioLcd {
 
 	public static void main(String[] args) {
 		// Bricks
-		Sensor button = new Sensor();
+		Sensor button = new DigitalSensor();
 		button.setName("button");
 		button.setPin(9);
 

@@ -12,6 +12,7 @@ import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 import java.util.List;
 import io.github.mosser.arduinoml.kernel.validation.Validator;
 
@@ -25,8 +26,8 @@ import java.util.Arrays;
 public class Scenario2 {
 	public static void main(String[] args) {
 		// Le matériel
-		Sensor b1 = new Sensor();         b1.setName("b1");         b1.setPin(8);
-		Sensor b2 = new Sensor();         b2.setName("b2");         b2.setPin(9);
+		Sensor b1 = new DigitalSensor();         b1.setName("b1");         b1.setPin(8);
+		Sensor b2 = new DigitalSensor();         b2.setName("b2");         b2.setPin(9);
 		DigitalActuator buzzer = new DigitalActuator(); buzzer.setName("buzzer"); buzzer.setPin(11);
 
 		// Les états

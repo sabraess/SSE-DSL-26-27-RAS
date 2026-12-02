@@ -41,6 +41,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 		context.put("screens", screens);
 		if (!screens.isEmpty()) {
 			w("#include <LiquidCrystal.h>\n\n");
+			if (displaysAnalogValue(app)) {
+				w("char lcdBuffer[5];                  // pour afficher une valeur analogique sur 4 caracteres\n\n");
+			}
 		}
 
 		w("unsigned long debounce = 200;        // delai minimal entre deux changements d'etat\n");
@@ -108,7 +111,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(Sensor sensor) {
+	public void visit(DigitalSensor sensor) {
 		String n = sensor.getName();
 		if (context.get("pass") == PASS.GLOBALS) {
 			// valeur filtrée (sans rebond), valeur au tour précédent (pour les fronts)
@@ -118,7 +121,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 			w(String.format("unsigned long %sLastChange = 0;\n", n));
 		}
 		if (context.get("pass") == PASS.SETUP) {
-			w(String.format("  pinMode(%d, INPUT);  // %s [Sensor]\n", sensor.getPin(), n));
+			w(String.format("  pinMode(%d, INPUT);  // %s [DigitalSensor]\n", sensor.getPin(), n));
 		}
 		if (context.get("pass") == PASS.READ) {
 			// anti-rebond : on n'accepte une nouvelle valeur que si elle est stable depuis 50 ms
@@ -236,11 +239,90 @@ public class ToWiring extends Visitor<StringBuffer> {
 	public void visit(BrickStatusPart part) {
 		LcdScreen screen = (LcdScreen) context.get("screen");
 		DisplayableBrick brick = part.getBrick();
-		// capteur : valeur filtrée ; actionneur : dernière valeur écrite sur sa pin
-		String value = (brick instanceof Sensor)
+		if (brick instanceof AnalogSensor || brick instanceof AnalogActuator) {
+			// analogique : un nombre (0..1023 ou 0..255) cadré sur 4 caractères
+			w(String.format("\t\t\tsnprintf(lcdBuffer, sizeof(lcdBuffer), \"%%4d\", %sValue);\n", brick.getName()));
+			w(String.format("\t\t\t%s.print(lcdBuffer);\n", screen.getName()));
+			return;
+		}
+		// digital - capteur : valeur filtrée ; actionneur : dernière valeur écrite sur sa pin
+		String value = (brick instanceof DigitalSensor)
 				? brick.getName() + "State"
 				: "digitalRead(" + brick.getPin() + ")";
 		w(String.format("\t\t\t%s.print(%s == HIGH ? \"HIGH\" : \"LOW \");\n", screen.getName(), value));
 	}
 
-}
+	// ------------------------------------------------------------------
+	// Extension 2 : briques analogiques
+	// ------------------------------------------------------------------
+
+	/** Vrai si un message LCD affiche une brique analogique (il faut alors un buffer pour cadrer le nombre). */
+	private boolean displaysAnalogValue(App app) {
+		for (State state : app.getStates()) {
+			for (Action action : state.getActions()) {
+				if (!(action instanceof DisplayAction)) continue;
+				for (MessagePart part : ((DisplayAction) action).getParts()) {
+					if (part instanceof BrickStatusPart) {
+						DisplayableBrick brick = ((BrickStatusPart) part).getBrick();
+						if (brick instanceof AnalogSensor || brick instanceof AnalogActuator) return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public void visit(AnalogSensor sensor) {
+		String n = sensor.getName();
+		if (context.get("pass") == PASS.GLOBALS) {
+			w(String.format("\nint %sValue = 0;   // %s [AnalogSensor] valeur brute 0..1023\n", n, n));
+		}
+		// pas de pinMode : A0..A5 sont des entrées par défaut
+		if (context.get("pass") == PASS.READ) {
+			w(String.format("\t%sValue = analogRead(%d);   // lecture de %s\n", n, sensor.getPin(), n));
+		}
+	}
+
+	@Override
+	public void visit(AnalogActuator actuator) {
+		String n = actuator.getName();
+		if (context.get("pass") == PASS.GLOBALS) {
+			// dernière valeur écrite, pour pouvoir l'afficher sur l'écran
+			w(String.format("\nint %sValue = 0;   // %s [AnalogActuator] derniere valeur 0..255\n", n, n));
+		}
+		if (context.get("pass") == PASS.SETUP) {
+			w(String.format("  pinMode(%d, OUTPUT); // %s [AnalogActuator]\n", actuator.getPin(), n));
+		}
+	}
+
+	@Override
+	public void visit(ThresholdCondition condition) {
+		// ex. (tempValue > 600)
+		w(String.format("(%sValue %s %d)", condition.getSensor().getName(),
+				condition.getComparator().getSymbol(), condition.getThreshold()));
+	}
+
+	@Override
+	public void visit(AnalogAction action) {
+		// ex. ledValue = 128; analogWrite(10, ledValue);
+		String n = action.getActuator().getName();
+		w(String.format("\t\t\t%sValue = ", n));
+		action.getValue().accept(this);
+		w(";\n");
+		w(String.format("\t\t\tanalogWrite(%d, %sValue);\n", action.getActuator().getPin(), n));
+	}
+
+	@Override
+	public void visit(ConstantValue value) {
+		w(String.valueOf(value.getValue()));
+	}
+
+	@Override
+	public void visit(SensorValue value) {
+		// capteur 0..1023 -> actionneur 0..255
+		w(String.format("map(%sValue, 0, %d, 0, %d)", value.getSensor().getName(),
+				AnalogSensor.MAX_VALUE, AnalogActuator.MAX_VALUE));
+	}
+
+}
