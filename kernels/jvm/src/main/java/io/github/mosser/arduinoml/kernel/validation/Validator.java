@@ -2,14 +2,24 @@ package io.github.mosser.arduinoml.kernel.validation;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.AnalogAction;
+import io.github.mosser.arduinoml.kernel.behavioral.ConstantValue;
+import io.github.mosser.arduinoml.kernel.behavioral.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.ThresholdCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.behavioral.DisplayAction;
 import io.github.mosser.arduinoml.kernel.behavioral.MessagePart;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.TextPart;
+import io.github.mosser.arduinoml.kernel.structural.AnalogActuator;
+import io.github.mosser.arduinoml.kernel.structural.AnalogSensor;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +44,15 @@ public class Validator {
 				if (action instanceof DisplayAction) {
 					checkDisplay(state, (DisplayAction) action);
 				}
+				if (action instanceof AnalogAction) {
+					checkAnalogAction(state, (AnalogAction) action);
+				}
+			}
+			for (Transition transition : state.getTransitions()) {
+				checkThresholds(state, transition.getCondition());
 			}
 		}
+		checkAnalogPins(app);
 
         if (app.getInitial() == null) {
             errors.add("Aucun etat initial declare");
@@ -68,6 +85,56 @@ public class Validator {
 					owners.put(pin, brick);
 				}
 			}
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// Extension 2 : briques analogiques
+	// ------------------------------------------------------------------
+
+	/** Pins analogiques : A0..A5 (14..19) pour lire 0..1023 */
+	private static final List<Integer> ANALOG_INPUT_PINS = Arrays.asList(14, 15, 16, 17, 18, 19);
+	/** Pins PWM de l'Arduino Uno : seules capables de produire une valeur 0..255 */
+	private static final List<Integer> PWM_PINS = Arrays.asList(3, 5, 6, 9, 10, 11);
+
+	/** Un capteur analogique doit être sur A0..A5, un actionneur analogique sur une pin PWM. */
+	private void checkAnalogPins(App app) {
+		for (Brick brick : app.getBricks()) {
+			if (brick instanceof AnalogSensor && !ANALOG_INPUT_PINS.contains(((AnalogSensor) brick).getPin())) {
+				errors.add("Le capteur analogique '" + brick.getName() + "' est sur la broche "
+						+ ((AnalogSensor) brick).getPin() + " : il doit etre sur A0..A5 (14..19)");
+			}
+			if (brick instanceof AnalogActuator && !PWM_PINS.contains(((AnalogActuator) brick).getPin())) {
+				errors.add("L'actionneur analogique '" + brick.getName() + "' est sur la broche "
+						+ ((AnalogActuator) brick).getPin() + " : il doit etre sur une broche PWM " + PWM_PINS);
+			}
+		}
+	}
+
+	/** Une valeur constante envoyée à un actionneur analogique doit être entre 0 et 255. */
+	private void checkAnalogAction(State state, AnalogAction action) {
+		if (action.getValue() instanceof ConstantValue) {
+			int v = ((ConstantValue) action.getValue()).getValue();
+			if (v < 0 || v > AnalogActuator.MAX_VALUE) {
+				errors.add("Etat '" + state.getName() + "' : la valeur " + v + " envoyee a '"
+						+ action.getActuator().getName() + "' doit etre entre 0 et " + AnalogActuator.MAX_VALUE);
+			}
+		}
+	}
+
+	/** Le seuil d'une ThresholdCondition doit être une valeur que le capteur peut renvoyer (0..1023). */
+	private void checkThresholds(State state, Condition condition) {
+		if (condition instanceof ThresholdCondition) {
+			ThresholdCondition t = (ThresholdCondition) condition;
+			if (t.getThreshold() < 0 || t.getThreshold() > AnalogSensor.MAX_VALUE) {
+				errors.add("Etat '" + state.getName() + "' : le seuil " + t.getThreshold() + " sur '"
+						+ t.getSensor().getName() + "' doit etre entre 0 et " + AnalogSensor.MAX_VALUE);
+			}
+		} else if (condition instanceof BinaryCondition) {
+			checkThresholds(state, ((BinaryCondition) condition).getLeftCondition());
+			checkThresholds(state, ((BinaryCondition) condition).getRightCondition());
+		} else if (condition instanceof NotCondition) {
+			checkThresholds(state, ((NotCondition) condition).getCondition());
 		}
 	}
 

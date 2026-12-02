@@ -6,7 +6,10 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.*;
 
+import io.github.mosser.arduinoml.kernel.validation.Validator;
+
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Extension 2 - scénario d'acceptation (détection d'incendie) :
@@ -81,6 +84,12 @@ public class ScenarioFireAlarm {
 		app.setBricks(Arrays.asList(temp, buzzer, alarmLed, lcd));
 		app.setStates(Arrays.asList(normal, fire));
 		app.setInitial(normal);
+
+		List<String> errors = new Validator().validate(app);
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return;
+		}
 
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);
