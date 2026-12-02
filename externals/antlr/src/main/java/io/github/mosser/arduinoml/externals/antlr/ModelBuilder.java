@@ -17,6 +17,7 @@ import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -83,7 +84,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void enterSensor(ArduinomlParser.SensorContext ctx) {
-        Sensor sensor = new Sensor();
+        Sensor sensor = new DigitalSensor();
         sensor.setName(ctx.location().id.getText());
         sensor.setPin(Integer.parseInt(ctx.location().port.getText()));
         this.theApp.getBricks().add(sensor);
@@ -175,4 +176,4 @@ public class ModelBuilder extends ArduinomlBaseListener {
         this.theApp.setInitial(this.currentState);
     }
 
-}
+}

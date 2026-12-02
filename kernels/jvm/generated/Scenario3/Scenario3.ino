@@ -13,7 +13,7 @@ int buttonRaw = LOW;
 unsigned long buttonLastChange = 0;
 
 void setup(){
-  pinMode(9, INPUT);  // button [Sensor]
+  pinMode(9, INPUT);  // button [DigitalSensor]
   pinMode(12, OUTPUT); // led [Actuator]
 }
 

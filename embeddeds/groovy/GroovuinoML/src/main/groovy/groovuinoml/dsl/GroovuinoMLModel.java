@@ -13,6 +13,7 @@ import io.github.mosser.arduinoml.kernel.structural.BUS;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 
 public class GroovuinoMLModel {
 	private List<Brick> bricks;
@@ -28,7 +29,7 @@ public class GroovuinoMLModel {
 	}
 	
 	public void createSensor(String name, Integer pinNumber) {
-		Sensor sensor = new Sensor();
+		Sensor sensor = new DigitalSensor();
 		sensor.setName(name);
 		sensor.setPin(pinNumber);
 		this.bricks.add(sensor);

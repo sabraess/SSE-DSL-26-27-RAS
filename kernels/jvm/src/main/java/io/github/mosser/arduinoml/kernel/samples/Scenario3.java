@@ -11,13 +11,14 @@ import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 
 import java.util.Arrays;
 
 public class Scenario3 {
 
 	public static void main(String[] args) {
-		Sensor button = new Sensor();  
+		Sensor button = new DigitalSensor();  
         button.setName("button"); 
         button.setPin(9);
 
@@ -70,4 +71,4 @@ public class Scenario3 {
 		app.accept(codeGenerator);
 		System.out.println(codeGenerator.getResult());
 	}
-}
+}
