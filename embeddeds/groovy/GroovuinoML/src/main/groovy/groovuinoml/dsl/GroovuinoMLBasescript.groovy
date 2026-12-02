@@ -1,12 +1,19 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.behavioral.Transition
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator
 import io.github.mosser.arduinoml.kernel.structural.Actuator
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
+import io.github.mosser.arduinoml.kernel.structural.LcdScreen
+import io.github.mosser.arduinoml.kernel.structural.DisplayableBrick
+import io.github.mosser.arduinoml.kernel.behavioral.DisplayAction
+import io.github.mosser.arduinoml.kernel.behavioral.BrickStatusPart
+import io.github.mosser.arduinoml.kernel.behavioral.TextPart
 
 abstract class GroovuinoMLBasescript extends Script {
 //	public static Number getDuration(Number number, TimeUnit unit) throws IOException {
@@ -24,6 +31,11 @@ abstract class GroovuinoMLBasescript extends Script {
 		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createActuator(name, n) }]
 	}
 	
+	// screen "name" onBus n
+	def screen(String name) {
+		[onBus: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createScreen(name, n) }]
+	}
+	
 	// state "name" means actuator becomes signal [and actuator becomes signal]*n
 	def state(String name) {
 		List<Action> actions = new ArrayList<Action>()
@@ -32,11 +44,28 @@ abstract class GroovuinoMLBasescript extends Script {
 		def closure
 		closure = { actuator -> 
 			[becomes: { signal ->
-				Action action = new Action()
-				action.setActuator(actuator instanceof String ? (Actuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (Actuator)actuator)
+				SignalAction action = new SignalAction()
+				action.setActuator(actuator instanceof String ? (DigitalActuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (DigitalActuator)actuator)
 				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
 				actions.add(action)
 				[and: closure]
+			},
+			displays: { Object... parts ->
+				DisplayAction action = new DisplayAction()
+				action.setScreen(brick instanceof String ? (LcdScreen)((GroovuinoMLBinding)this.getBinding()).getVariable(brick) : (LcdScreen)brick)
+				for (Object part : parts) {
+					if (part instanceof String) {
+						TextPart text = new TextPart()
+						text.setText((String) part)
+						action.getParts().add(text)
+					} else {
+						BrickStatusPart status = new BrickStatusPart()
+						status.setBrick((DisplayableBrick) part)
+						action.getParts().add(status)
+					}
+				}
+				actions.add(action)
+				[onLine: { n -> action.setLine(n); [and: closure] }, and: closure]
 			}]
 		}
 		[means: closure]

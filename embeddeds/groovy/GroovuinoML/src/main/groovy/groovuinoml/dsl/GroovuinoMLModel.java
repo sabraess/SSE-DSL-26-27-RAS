@@ -7,8 +7,10 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
+import io.github.mosser.arduinoml.kernel.structural.BUS;
+import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -35,7 +37,7 @@ public class GroovuinoMLModel {
 	}
 	
 	public void createActuator(String name, Integer pinNumber) {
-		Actuator actuator = new Actuator();
+		DigitalActuator actuator = new DigitalActuator();
 		actuator.setName(name);
 		actuator.setPin(pinNumber);
 		this.bricks.add(actuator);
@@ -89,5 +91,13 @@ public class GroovuinoMLModel {
 		app.accept(codeGenerator);
 		
 		return codeGenerator.getResult();
+	}
+
+	public void createScreen(String name, Integer busNumber) {
+		LcdScreen screen = new LcdScreen();
+		screen.setName(name);
+		screen.setBus(BUS.valueOf("BUS" + busNumber));
+		this.bricks.add(screen);
+		this.binding.setVariable(name, screen);
 	}
 }
