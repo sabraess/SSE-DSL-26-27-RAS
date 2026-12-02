@@ -9,10 +9,11 @@ import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator;
 import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
-import io.github.mosser.arduinoml.kernel.structural.Actuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
@@ -41,7 +42,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
      *******************/
 
     private Map<String, Sensor>   sensors   = new HashMap<>();
-    private Map<String, Actuator> actuators = new HashMap<>();
+    private Map<String, DigitalActuator> actuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
     private List<Binding>         bindings  = new ArrayList<>();
 
@@ -90,7 +91,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void enterActuator(ArduinomlParser.ActuatorContext ctx) {
-        Actuator actuator = new Actuator();
+        DigitalActuator actuator = new DigitalActuator();
         actuator.setName(ctx.location().id.getText());
         actuator.setPin(Integer.parseInt(ctx.location().port.getText()));
         this.theApp.getBricks().add(actuator);
@@ -113,7 +114,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     @Override
     public void enterAction(ArduinomlParser.ActionContext ctx) {
-        Action action = new Action();
+        SignalAction action = new SignalAction();
         action.setActuator(actuators.get(ctx.receiver.getText()));
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
         currentState.getActions().add(action);

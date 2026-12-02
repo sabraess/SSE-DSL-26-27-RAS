@@ -21,8 +21,7 @@ Les conditions suivent le patron **Composite** : une condition est soit une feui
 | `Condition` | classe abstraite | — | Quelque chose de vrai ou faux à un instant donné |
 | `SignalCondition` | hérite de `Condition` | `value : SIGNAL`, référence `sensor` (1) vers `Sensor` | Feuille : « tel capteur vaut telle valeur » |
 | `BinaryCondition` | hérite de `Condition` | `operator : LogicalOperator`, contient `conditions` (2) | Combine exactement 2 conditions avec AND ou OR |
-| `UnaryCondition` | hérite de `Condition` | contient `condition` (1) | Transforme une seule condition |
-| `NOT` | hérite de `UnaryCondition` | — | Inverse la condition contenue |
+| `NotCondition` | hérite de `Condition` | contient `condition` (1) | Inverse la condition contenue |
 | `LogicalOperator` | énumération | `AND`, `OR` | Opérateur d'une `BinaryCondition` |
 
 - Le lien vers `Sensor` est une **référence** : la condition désigne un capteur déclaré dans les `bricks` de l'`App`.
@@ -86,7 +85,6 @@ Les deux écritures sont équivalentes. Avec `NOT`, l'utilisateur écrit « tout
 ## Points ouverts
 
 - [ ] **Où vit la condition dans le code ?** Le kernel Java a déjà une `Transition` abstraite avec deux sous-classes, `SignalTransition` (`sensor` + `value`) et `TimeTransition` (délai). Notre diagramme met la condition dans `Transition`. Il faut décider si elle remplace `sensor`/`value` dans `SignalTransition`, ou si elle monte dans `Transition` (et donc concerne aussi `TimeTransition`). Mettre le diagramme UML à jour en conséquence.
-- [ ] **`UnaryCondition` / `NOT`.** `NOT` est le seul opérateur unaire : une seule classe `NotCondition` suffirait. Sinon, utiliser un attribut `operator` comme pour `BinaryCondition`. Aujourd'hui les deux mécanismes coexistent, ce qui manque de cohérence.
 - [x] **Les deux opérandes.** Un `AND` ou un `OR` a toujours une partie **gauche** et une partie **droite**, et chacune peut elle-même être une expression complète (une `SignalCondition`, un `NOT`, ou une autre `BinaryCondition`). C'est cette récursion qui permet `(b1 AND b2) OR b3`. À refléter dans le diagramme en nommant les deux rôles `left` et `right` au lieu de `conditions (2)`.
 - [x] **`transition 0..*` sur `State`.** Un état peut avoir plusieurs transitions sortantes. Le retour `on → off` peut donc s'écrire de deux façons équivalentes : une seule transition `NOT (b1 AND b2)`, ou deux transitions `NOT b1 → off` et `NOT b2 → off`.
 - [ ] **Priorité entre transitions.** Avec plusieurs transitions, deux conditions peuvent être vraies en même temps (relâcher les deux boutons rend vraies `NOT b1` et `NOT b2`). Sans conséquence quand elles mènent au même état ; sinon, il faut fixer une règle (par exemple : la première déclarée gagne) et la respecter dans le générateur.

@@ -2,9 +2,29 @@ package io.github.mosser.arduinoml.kernel.structural;
 
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 
-public class Sensor extends Brick {
+import java.util.Collections;
+import java.util.List;
+
+public class Sensor extends Brick implements DisplayableBrick {
+
+	private int pin;
+
 	@Override
-	public void accept(Visitor visitor) {
-		visitor.visit(this);
+	public int getPin() {
+		return pin;
+	}
+
+	public void setPin(int pin) {
+		this.pin = pin;
+	}
+
+	@Override
+	public List<Integer> usedPins() {
+		return Collections.singletonList(pin);
+	}
+
+	@Override 
+	public void accept(Visitor visitor) { 
+		visitor.visit(this); 
 	}
 }

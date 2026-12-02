@@ -4,6 +4,9 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.structural.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Visitor that generates Wiring (Arduino) code from an ArduinoML model.
  *
@@ -28,6 +31,17 @@ public class ToWiring extends Visitor<StringBuffer> {
 		context.put("pass", PASS.GLOBALS);
 		w("// Wiring code generated from an ArduinoML model\n");
 		w(String.format("// Application name: %s\n", app.getName()) + "\n");
+
+		List<LcdScreen> screens = new ArrayList<>();
+		for (Brick brick : app.getBricks()) {
+			if (brick instanceof LcdScreen) {
+				screens.add((LcdScreen) brick);
+			}
+		}
+		context.put("screens", screens);
+		if (!screens.isEmpty()) {
+			w("#include <LiquidCrystal.h>\n\n");
+		}
 
 		w("unsigned long debounce = 200;        // delai minimal entre deux changements d'etat\n");
 		w("unsigned long lastDebounceTime = 0;\n");
@@ -69,9 +83,27 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(Actuator actuator) {
+	public void visit(DigitalActuator actuator) {
 		if (context.get("pass") == PASS.SETUP) {
 			w(String.format("  pinMode(%d, OUTPUT); // %s [Actuator]\n", actuator.getPin(), actuator.getName()));
+		}
+	}
+
+	@Override
+	public void visit(LcdScreen screen) {
+		if (context.get("pass") == PASS.GLOBALS) {
+			// LiquidCrystal(rs, rw, enable, d4, d5, d6, d7) = pins du bus
+			StringBuilder pins = new StringBuilder();
+			for (Integer pin : screen.getBus().lcdPins()) {
+				if (pins.length() > 0) pins.append(", ");
+				pins.append(pin);
+			}
+			w(String.format("\nLiquidCrystal %s(%s); // %s [LcdScreen] sur %s\n",
+					screen.getName(), pins, screen.getName(), screen.getBus()));
+		}
+		if (context.get("pass") == PASS.SETUP) {
+			w(String.format("  %s.begin(%d, %d); // %s [LcdScreen]\n",
+					screen.getName(), screen.getColumnSize(), screen.getRowSize(), screen.getName()));
 		}
 	}
 
@@ -129,6 +161,12 @@ public class ToWiring extends Visitor<StringBuffer> {
 		transition.getCondition().accept(this);   // écrit l'expression booléenne
 		w(") {\n");
 		w("\t\t\t\t\tlastDebounceTime = millis();\n");
+		// efface ecrans quand changement detat pour que seul le nouvel state y ecrive
+		@SuppressWarnings("unchecked")
+		List<LcdScreen> screens = (List<LcdScreen>) context.get("screens");
+		for (LcdScreen screen : screens) {
+			w("\t\t\t\t\t" + screen.getName() + ".clear();\n");
+		}
 		w("\t\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
 	}
 
@@ -169,8 +207,40 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(Action action) {
+	public void visit(SignalAction action) {
 		w(String.format("\t\t\tdigitalWrite(%d,%s);\n", action.getActuator().getPin(), action.getValue()));
+	}
+
+	@Override
+	public void visit(DisplayAction action) {
+		LcdScreen screen = action.getScreen();
+		context.put("screen", screen);
+		w(String.format("\t\t\t%s.setCursor(0, %d);\n", screen.getName(), action.getLine()));
+		for (MessagePart part : action.getParts()) {
+			part.accept(this);
+		}
+		// complete la ligne avec des espaces pour effacer un ancien texte plus long
+		int padding = screen.getColumnSize() - action.length();
+		if (padding > 0) {
+			w(String.format("\t\t\t%s.print(\"%" + padding + "s\");\n", screen.getName(), ""));
+		}
+	}
+
+	@Override
+	public void visit(TextPart part) {
+		LcdScreen screen = (LcdScreen) context.get("screen");
+		w(String.format("\t\t\t%s.print(\"%s\");\n", screen.getName(), part.getText()));
+	}
+
+	@Override
+	public void visit(BrickStatusPart part) {
+		LcdScreen screen = (LcdScreen) context.get("screen");
+		DisplayableBrick brick = part.getBrick();
+		// capteur : valeur filtrée ; actionneur : dernière valeur écrite sur sa pin
+		String value = (brick instanceof Sensor)
+				? brick.getName() + "State"
+				: "digitalRead(" + brick.getPin() + ")";
+		w(String.format("\t\t\t%s.print(%s == HIGH ? \"HIGH\" : \"LOW \");\n", screen.getName(), value));
 	}
 
 }

@@ -3,18 +3,11 @@ package io.github.mosser.arduinoml.kernel.structural;
 import io.github.mosser.arduinoml.kernel.NamedElement;
 import io.github.mosser.arduinoml.kernel.generator.Visitable;
 
+import java.util.List;
+
 public abstract class Brick implements NamedElement, Visitable {
 
 	private String name;
-	private int pin;
-
-	public int getPin() {
-		return pin;
-	}
-
-	public void setPin(int pin) {
-		this.pin = pin;
-	}
 
 	@Override
 	public String getName() {
@@ -25,5 +18,7 @@ public abstract class Brick implements NamedElement, Visitable {
 	public void setName(String name) {
 		this.name = name;
 	}
+
+	public abstract List<Integer> usedPins();
 
 }
