@@ -7,6 +7,7 @@ import io.github.mosser.arduinoml.kernel.behavioral.ConstantValue;
 import io.github.mosser.arduinoml.kernel.behavioral.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
+import io.github.mosser.arduinoml.kernel.behavioral.SensorValue;
 import io.github.mosser.arduinoml.kernel.behavioral.ThresholdCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
 import io.github.mosser.arduinoml.kernel.behavioral.DisplayAction;
@@ -47,11 +48,11 @@ public class Validator {
 					checkDisplay(app, state, (DisplayAction) action);
 				}
 				if (action instanceof AnalogAction) {
-					checkAnalogAction(state, (AnalogAction) action);
+					checkAnalogAction(app, state, (AnalogAction) action);
 				}
 			}
 			for (Transition transition : state.getTransitions()) {
-				checkThresholds(state, transition.getCondition());
+				checkThresholds(app, state, transition.getCondition());
 			}
 		}
 		checkAnalogPins(app);
@@ -113,8 +114,35 @@ public class Validator {
 		}
 	}
 
-	/** Une valeur constante envoyée à un actionneur analogique doit être entre 0 et 255. */
-	private void checkAnalogAction(State state, AnalogAction action) {
+	/** La brique référencée doit exister et être déclarée dans l'App, sinon le .ino ne compile pas. */
+	private boolean checkDeclared(App app, String where, Brick brick, String role) {
+		if (brick == null) {
+			errors.add(where + role + " manquant");
+			return false;
+		}
+		if (!app.getBricks().contains(brick)) {
+			errors.add(where + role + " '" + brick.getName() + "' n'est pas declare dans les briques");
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Actionneur et capteur recopié déclarés ;
+	 * une valeur constante envoyée à un actionneur analogique doit être entre 0 et 255.
+	 */
+	private void checkAnalogAction(App app, State state, AnalogAction action) {
+		String where = "Etat '" + state.getName() + "' : ";
+		if (!checkDeclared(app, where, action.getActuator(), "actionneur analogique")) {
+			return;
+		}
+		if (action.getValue() == null) {
+			errors.add(where + "aucune valeur envoyee a '" + action.getActuator().getName() + "'");
+			return;
+		}
+		if (action.getValue() instanceof SensorValue) {
+			checkDeclared(app, where, ((SensorValue) action.getValue()).getSensor(), "capteur analogique");
+		}
 		if (action.getValue() instanceof ConstantValue) {
 			int v = ((ConstantValue) action.getValue()).getValue();
 			if (v < 0 || v > AnalogActuator.MAX_VALUE) {
@@ -124,19 +152,26 @@ public class Validator {
 		}
 	}
 
-	/** Le seuil d'une ThresholdCondition doit être une valeur que le capteur peut renvoyer (0..1023). */
-	private void checkThresholds(State state, Condition condition) {
+	/**
+	 * Capteur d'une ThresholdCondition déclaré ;
+	 * le seuil doit être une valeur que le capteur peut renvoyer (0..1023).
+	 */
+	private void checkThresholds(App app, State state, Condition condition) {
 		if (condition instanceof ThresholdCondition) {
 			ThresholdCondition t = (ThresholdCondition) condition;
+			String where = "Etat '" + state.getName() + "' : ";
+			if (!checkDeclared(app, where, t.getSensor(), "capteur analogique")) {
+				return;
+			}
 			if (t.getThreshold() < 0 || t.getThreshold() > AnalogSensor.MAX_VALUE) {
-				errors.add("Etat '" + state.getName() + "' : le seuil " + t.getThreshold() + " sur '"
+				errors.add(where + "le seuil " + t.getThreshold() + " sur '"
 						+ t.getSensor().getName() + "' doit etre entre 0 et " + AnalogSensor.MAX_VALUE);
 			}
 		} else if (condition instanceof BinaryCondition) {
-			checkThresholds(state, ((BinaryCondition) condition).getLeftCondition());
-			checkThresholds(state, ((BinaryCondition) condition).getRightCondition());
+			checkThresholds(app, state, ((BinaryCondition) condition).getLeftCondition());
+			checkThresholds(app, state, ((BinaryCondition) condition).getRightCondition());
 		} else if (condition instanceof NotCondition) {
-			checkThresholds(state, ((NotCondition) condition).getCondition());
+			checkThresholds(app, state, ((NotCondition) condition).getCondition());
 		}
 	}
 

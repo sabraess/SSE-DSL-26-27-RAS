@@ -20,12 +20,15 @@ import java.util.List;
  * Câblage : capteur de température sur A0 (14), buzzer sur D11,
  *           LED d'alarme sur D10 (PWM), écran LCD sur BUS1 (D2..D9).
  *
- * Seuil en valeur BRUTE (0..1023) : FIRE_THRESHOLD correspond à ~57 °C,
+ * Seuils en valeur BRUTE (0..1023) : FIRE_THRESHOLD correspond à ~57 °C,
  * à calibrer selon le capteur (cf. ThresholdCondition).
+ * Deux seuils (hystérésis) : on entre en alarme au-dessus de FIRE_THRESHOLD et on n'en sort
+ * qu'en dessous de CLEAR_THRESHOLD, sinon le bruit du capteur ferait basculer l'état en boucle.
  */
 public class ScenarioFireAlarm {
 
 	static final int FIRE_THRESHOLD = 600;
+	static final int CLEAR_THRESHOLD = 570;
 
 	public static void main(String[] args) {
 		// Briques
@@ -76,8 +79,8 @@ public class ScenarioFireAlarm {
 		fire.setActions(Arrays.asList(buzzerOn, ledFull, display(lcd, "FIRE! ", temp)));
 
 		// Transitions : temp > seuil -> fire ; temp <= seuil -> normal
-		normal.setTransitions(Arrays.asList(transition(temp, Comparator.GT, fire)));
-		fire.setTransitions(Arrays.asList(transition(temp, Comparator.LE, normal)));
+		normal.setTransitions(Arrays.asList(transition(temp, Comparator.GT, FIRE_THRESHOLD, fire)));
+		fire.setTransitions(Arrays.asList(transition(temp, Comparator.LT, CLEAR_THRESHOLD, normal)));
 
 		App app = new App();
 		app.setName("fireAlarm");
@@ -96,11 +99,11 @@ public class ScenarioFireAlarm {
 		System.out.println(codeGenerator.getResult());
 	}
 
-	private static Transition transition(AnalogSensor sensor, Comparator comparator, State next) {
+	private static Transition transition(AnalogSensor sensor, Comparator comparator, int threshold, State next) {
 		ThresholdCondition condition = new ThresholdCondition();
 		condition.setSensor(sensor);
 		condition.setComparator(comparator);
-		condition.setThreshold(FIRE_THRESHOLD);
+		condition.setThreshold(threshold);
 		Transition t = new Transition();
 		t.setCondition(condition);
 		t.setNext(next);
