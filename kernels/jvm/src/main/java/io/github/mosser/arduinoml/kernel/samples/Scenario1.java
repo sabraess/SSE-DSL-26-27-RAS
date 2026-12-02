@@ -11,6 +11,8 @@ import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
+import java.util.List;
+import io.github.mosser.arduinoml.kernel.validation.Validator;
 
 import java.util.Arrays;
 
@@ -78,7 +80,14 @@ public class Scenario1 {
 		alarme.setBricks(Arrays.asList(button, led, buzzer));
 		alarme.setStates(Arrays.asList(off, on));
 		alarme.setInitial(off);
-
+		
+		List<String> errors = new Validator().validate(alarme);
+		
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return;
+		}
+		
 		// Génération du code Arduino
 		Visitor codeGenerator = new ToWiring();
 		alarme.accept(codeGenerator);

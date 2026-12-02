@@ -12,6 +12,8 @@ import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
+import io.github.mosser.arduinoml.kernel.validation.Validator;
+import java.util.List;
 
 import java.util.Arrays;
 
@@ -77,6 +79,12 @@ public class Scenario4 {
 		app.setStates(Arrays.asList(ready, buzzing, lightOn));
 		app.setInitial(ready);
 
+		List<String> errors = new Validator().validate(app);
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return;
+		}
+		
 		// Génération du code Arduino
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);
@@ -97,4 +105,4 @@ public class Scenario4 {
 		t.setNext(next);
 		return t;
 	}
-}
+}

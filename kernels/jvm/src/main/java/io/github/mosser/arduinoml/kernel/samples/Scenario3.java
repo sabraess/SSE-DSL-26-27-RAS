@@ -12,6 +12,8 @@ import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
+import java.util.List;
+import io.github.mosser.arduinoml.kernel.validation.Validator;
 
 import java.util.Arrays;
 
@@ -65,10 +67,17 @@ public class Scenario3 {
 		app.setBricks(Arrays.asList(button, led));
 		app.setStates(Arrays.asList(off, on));
 		app.setInitial(off);
+		
+		List<String> errors = new Validator().validate(app);
+		
+		if (!errors.isEmpty()) {
+			errors.forEach(System.err::println);
+			return;
+		}
 
 		// gene code arduino
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);
 		System.out.println(codeGenerator.getResult());
 	}
-}
+}
