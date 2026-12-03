@@ -1,0 +1,29 @@
+application multiStateAlarm
+
+# Scénario 4 : appuyer lance le buzzer. Appuyer encore arrête le buzzer et allume la LED.
+# Appuyer encore éteint la LED, et le système est prêt à refaire du bruit au prochain appui.
+# Chaque état fixe les DEUX actionneurs ; chaque transition se déclenche sur l'appui (front montant).
+
+# Déclaration des briques
+sensor button: 9
+actuator led: 12
+actuator buzzer: 11
+
+# Déclaration des états (-> marque l'état initial)
+-> ready {
+    buzzer <= LOW
+    led <= LOW
+    button is RISING => buzzing
+}
+
+buzzing {
+    buzzer <= HIGH
+    led <= LOW
+    button is RISING => lightOn
+}
+
+lightOn {
+    buzzer <= LOW
+    led <= HIGH
+    button is RISING => ready
+}

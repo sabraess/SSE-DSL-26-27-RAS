@@ -1,0 +1,21 @@
+application stateBasedAlarm
+
+# Scénario 3 : appuyer sur le bouton allume la LED.
+# Elle reste allumée tant qu'on ne rappuie pas sur le bouton.
+# "is RISING" = front montant : la transition se déclenche au moment de l'appui,
+# pas tant que le bouton est maintenu.
+
+# Déclaration des briques
+sensor button: 9
+actuator led: 12
+
+# Déclaration des états (-> marque l'état initial)
+-> off {
+    led <= LOW
+    button is RISING => on
+}
+
+on {
+    led <= HIGH
+    button is RISING => off
+}

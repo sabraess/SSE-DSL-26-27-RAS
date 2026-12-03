@@ -11,28 +11,35 @@ Les quatre scénarios de base sont décrits dans deux DSL. Les deux construisent
 
 | | Groovy | ANTLR |
 |---|---|---|
-| Scripts | `embeddeds/groovy/GroovuinoML/scripts/Scenario1..4.groovy` | `externals/antlr/src/main/resources/scenario1..2.arduinoml` |
-| Génération de tous les `.ino` | `generate-scenarios.bat` | à venir |
-| Scénarios disponibles | 1, 2, 3, 4 | 1, 2 |
+| Scripts | `embeddeds/groovy/GroovuinoML/scripts/Scenario1..4.groovy` | `externals/antlr/src/main/resources/scenario1..4.arduinoml` |
+| Génération de tous les `.ino` | `embeddeds/groovy/GroovuinoML/generate-scenarios.bat` | `externals/antlr/generate-scenarios.bat` |
+| Résultat | `generated/<Scenario>/<Scenario>.ino` | `generated/<scenario>/<scenario>.ino` |
 
 ---
 
 ## Générer les `.ino`
 
-### Groovy : `generate-scenarios.bat`
+### Tous les scénarios : `generate-scenarios.bat`
 
-Depuis `embeddeds/groovy/GroovuinoML`, double-cliquer sur `generate-scenarios.bat` ou lancer :
+Chaque DSL a son script. Double-cliquer dessus, ou le lancer depuis son dossier :
 
 ```powershell
+cd embeddeds\groovy\GroovuinoML      # ou : cd externals\antlr
 .\generate-scenarios.bat
 ```
 
 Le script :
 1. réinstalle le kernel (`mvn install` dans `kernels/jvm`), car le DSL utilise le kernel du dépôt Maven local ;
-2. construit le jar du DSL (`mvn clean compile assembly:single`) ;
-3. génère un `.ino` par script `scripts/Scenario*.groovy` dans `generated/<Scenario>/<Scenario>.ino`. Un nouveau script `ScenarioX.groovy` est pris automatiquement.
+2. construit le DSL : le jar Groovy (`mvn clean compile assembly:single`), ou la grammaire et `ModelBuilder` pour ANTLR (`mvn clean package`) ;
+3. génère un `.ino` par fichier de scénario dans `generated/` :
+   - Groovy : chaque `scripts/Scenario*.groovy` ;
+   - ANTLR : chaque `src/main/resources/scenario*.arduinoml`.
 
-Un script invalide (par exemple deux briques sur la même broche) affiche les erreurs du validateur et apparaît en `ERREUR` ; aucun `.ino` n'est écrit pour lui.
+   Un nouveau fichier de scénario est pris automatiquement.
+
+Un fichier invalide apparaît en `ERREUR`, et aucun `.ino` n'est écrit pour lui :
+- erreur de modèle (par exemple deux briques sur la même broche) : le validateur affiche ses messages ;
+- erreur de syntaxe ANTLR : le message indique la ligne et la colonne (`line 2:14 missing ':' at '9'`).
 
 ### Groovy : un seul scénario à la main
 
@@ -50,7 +57,7 @@ Le programme se contente d'afficher le code sur la sortie standard : c'est la re
 
 ### ANTLR : un seul scénario à la main
 
-Un `generate-scenarios.bat` équivalent sera ajouté avec les scénarios 3 et 4. En attendant, depuis `externals/antlr`, après avoir installé le kernel :
+Depuis `externals/antlr`, après avoir installé le kernel :
 
 ```powershell
 mvn clean package
@@ -138,12 +145,23 @@ on {
 }
 ```
 
-Conditions : `and`, `or`, `not` et parenthèses, avec la priorité parenthèses > `not` > `and` > `or`. Un état peut avoir plusieurs transitions. Les fronts (scénarios 3 et 4) ne sont pas encore dans la grammaire.
+Conditions sur un capteur :
+- niveau : `button is HIGH`, `button is LOW` ;
+- front : `button is RISING` (le bouton vient d'être appuyé), `button is FALLING` (il vient d'être relâché).
+
+Elles se combinent avec `and`, `or`, `not` et des parenthèses, avec la priorité parenthèses > `not` > `and` > `or`. Un état peut avoir plusieurs transitions.
+
+| Scénario | Ce qu'il utilise |
+|---|---|
+| 1 | `button is HIGH` vers `on`, `button is LOW` vers `off` |
+| 2 | `b1 is HIGH and b2 is HIGH` ; deux transitions `on → off` (une par bouton) |
+| 3 | `button is RISING` dans les deux sens |
+| 4 | Trois états ; `button is RISING` sur chaque transition ; chaque état fixe les deux actionneurs |
 
 ### Comment ça marche
 
 1. La grammaire `src/main/antlr4/.../grammar/Arduinoml.g4` définit la syntaxe. Au build Maven, le plugin ANTLR en génère un lexer, un parser et un listener (`ArduinomlBaseListener`).
-2. `ModelBuilder.java` étend ce listener : en parcourant l'arbre syntaxique, il crée les objets du kernel. La méthode récursive `buildCondition` transforme l'arbre d'une condition en `SignalCondition`, `BinaryCondition` et `NotCondition`. Les transitions sont résolues à la fin (`exitRoot`), une fois tous les états connus.
+2. `ModelBuilder.java` étend ce listener : en parcourant l'arbre syntaxique, il crée les objets du kernel. La méthode récursive `buildCondition` transforme l'arbre d'une condition en `SignalCondition`, `EdgeCondition`, `BinaryCondition` et `NotCondition`. Les transitions sont résolues à la fin (`exitRoot`), une fois tous les états connus.
 3. `Main.java` enchaîne : fichier → lexer → parser → `ModelBuilder` → validation → `ToWiring` → code Arduino sur la sortie standard.
 
 Limites actuelles : `PORT_NUMBER` n'accepte que les broches 1 à 9, 11 et 12 ; un identifiant fait au moins 2 caractères et commence par une minuscule.
@@ -159,5 +177,5 @@ Limites actuelles : `PORT_NUMBER` n'accepte que les broches 1 à 9, 11 et 12 ; u
 | Mots-clés | `and` a deux sens : enchaîner des actions (`means`) et combiner des conditions (`when`) | `and`, `or`, `not`, `is` deviennent réservés |
 | Erreurs | à l'exécution, exceptions Groovy peu lisibles ; erreurs de modèle signalées par le validateur | erreurs de syntaxe avec ligne et colonne ; erreurs de modèle signalées par le validateur |
 | Outillage | celui de l'IDE Groovy, plus le fichier `GroovuinoML.dsld` pour l'autocomplétion | pas d'éditeur dédié sans travail en plus |
-| Coût d'un ajout | quelques méthodes Groovy (les fronts : `SensorClause` + 2 variables) | règles de grammaire + code dans `ModelBuilder` |
+| Coût d'un ajout | quelques méthodes Groovy (les fronts : `SensorClause` + 2 variables) | règles de grammaire + code dans `ModelBuilder` (les fronts : 1 alternative, 1 token, 1 cas dans `buildCondition`) |
 | Réutilisation | kernel Java, `Validator` et `ToWiring` | kernel Java, `Validator` et `ToWiring` |

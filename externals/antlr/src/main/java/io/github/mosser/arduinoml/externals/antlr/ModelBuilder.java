@@ -7,6 +7,8 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
 import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
+import io.github.mosser.arduinoml.kernel.behavioral.EdgeCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator;
 import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
@@ -141,6 +143,14 @@ public class ModelBuilder extends ArduinomlBaseListener {
             SignalCondition condition = new SignalCondition();
             condition.setSensor(sensors.get(c.trigger.getText()));
             condition.setValue(SIGNAL.valueOf(c.value.getText()));
+            return condition;
+        }
+        if (ctx instanceof ArduinomlParser.EdgeConditionContext) {
+            // button is RISING  ->  EdgeCondition(button, RISING)
+            ArduinomlParser.EdgeConditionContext c = (ArduinomlParser.EdgeConditionContext) ctx;
+            EdgeCondition condition = new EdgeCondition();
+            condition.setSensor(sensors.get(c.trigger.getText()));
+            condition.setEdge(EDGE.valueOf(c.edge.getText()));
             return condition;
         }
         if (ctx instanceof ArduinomlParser.AndConditionContext) {
