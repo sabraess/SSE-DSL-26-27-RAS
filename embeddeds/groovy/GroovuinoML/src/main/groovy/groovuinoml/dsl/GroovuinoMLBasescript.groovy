@@ -1,6 +1,8 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
+import io.github.mosser.arduinoml.kernel.behavioral.Condition
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE
 import io.github.mosser.arduinoml.kernel.behavioral.SignalAction
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.behavioral.Transition
@@ -76,14 +78,14 @@ abstract class GroovuinoMLBasescript extends Script {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
 	}
 	
-	// from state1 to state2 when sensor becomes signal [and|or sensor becomes signal]*
+	// from state1 to state2 when sensor (becomes signal | is edge) [and|or sensor (becomes signal | is edge)]*
 	def from(state1) {
 		[to: { state2 ->
 			[when: { sensor ->
-				[becomes: { signal ->
-					Transition transition = model().createTransition(asState(state1), asState(state2), asSensor(sensor), asSignal(signal))
+				sensorClause(sensor) { Condition condition ->
+					Transition transition = model().createTransition(asState(state1), asState(state2), condition)
 					combinators(transition)
-				}]
+				}
 			}]
 		}]
 	}
@@ -93,13 +95,18 @@ abstract class GroovuinoMLBasescript extends Script {
 	def combinators(Transition transition) {
 		def combine = { LogicalOperator operator ->
 			{ sensor ->
-				[becomes: { signal ->
-					model().combineCondition(transition, operator, model().createSignalCondition(asSensor(sensor), asSignal(signal)))
+				sensorClause(sensor) { Condition condition ->
+					model().combineCondition(transition, operator, condition)
 					combinators(transition)
-				}]
+				}
 			}
 		}
 		[and: combine(LogicalOperator.AND), or: combine(LogicalOperator.OR)]
+	}
+
+	// la fin d'une condition sur un capteur : "becomes high" ou "is rising" (voir SensorClause)
+	def sensorClause(sensor, Closure next) {
+		new SensorClause(sensor: asSensor(sensor), next: next, script: this)
 	}
 
 	// petits utilitaires : accepter un nom entre guillemets ("button") ou une variable (button)
@@ -108,6 +115,7 @@ abstract class GroovuinoMLBasescript extends Script {
 	State asState(x) { (State) lookup(x) }
 	Sensor asSensor(x) { (Sensor) lookup(x) }
 	SIGNAL asSignal(x) { (SIGNAL) lookup(x) }
+	EDGE asEdge(x) { (EDGE) lookup(x) }
 
 	// export name
 	def export(String name) {

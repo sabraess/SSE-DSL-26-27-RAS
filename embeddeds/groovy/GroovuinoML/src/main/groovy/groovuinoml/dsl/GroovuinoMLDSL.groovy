@@ -3,6 +3,7 @@ package main.groovy.groovuinoml.dsl
 import org.codehaus.groovy.control.CompilerConfiguration
 import org.codehaus.groovy.control.customizers.SecureASTCustomizer
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE
 
 class GroovuinoMLDSL {
 	private GroovyShell shell
@@ -19,6 +20,8 @@ class GroovuinoMLDSL {
 		
 		binding.setVariable("high", SIGNAL.HIGH)
 		binding.setVariable("low", SIGNAL.LOW)
+		binding.setVariable("rising", EDGE.RISING)
+		binding.setVariable("falling", EDGE.FALLING)
 	}
 	
 	private static CompilerConfiguration getDSLConfiguration() {
