@@ -22,6 +22,8 @@ class GroovuinoMLDSL {
 		binding.setVariable("low", SIGNAL.LOW)
 		binding.setVariable("rising", EDGE.RISING)
 		binding.setVariable("falling", EDGE.FALLING)
+		// Extension 2 : entrees analogiques A0..A5 = broches 14..19 de l'Arduino Uno
+		(0..5).each { i -> binding.setVariable("A" + i, 14 + i) }
 	}
 	
 	private static CompilerConfiguration getDSLConfiguration() {

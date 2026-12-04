@@ -5,6 +5,12 @@ import io.github.mosser.arduinoml.externals.antlr.grammar.*;
 
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
+import io.github.mosser.arduinoml.kernel.behavioral.AnalogAction;
+import io.github.mosser.arduinoml.kernel.behavioral.AnalogValue;
+import io.github.mosser.arduinoml.kernel.behavioral.Comparator;
+import io.github.mosser.arduinoml.kernel.behavioral.ConstantValue;
+import io.github.mosser.arduinoml.kernel.behavioral.SensorValue;
+import io.github.mosser.arduinoml.kernel.behavioral.ThresholdCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Condition;
 import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
@@ -15,6 +21,8 @@ import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.State;
 import io.github.mosser.arduinoml.kernel.behavioral.Transition;
+import io.github.mosser.arduinoml.kernel.structural.AnalogActuator;
+import io.github.mosser.arduinoml.kernel.structural.AnalogSensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
@@ -46,6 +54,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     private Map<String, Sensor>   sensors   = new HashMap<>();
     private Map<String, DigitalActuator> actuators = new HashMap<>();
+    private Map<String, AnalogActuator> analogActuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
     private List<Binding>         bindings  = new ArrayList<>();
 
@@ -110,6 +119,25 @@ public class ModelBuilder extends ArduinomlBaseListener {
         actuators.put(actuator.getName(), actuator);
     }
 
+    // Extension 2 : A0..A5 correspondent aux broches 14..19 de l'Arduino Uno
+    @Override
+    public void enterAnalogSensor(ArduinomlParser.AnalogSensorContext ctx) {
+        AnalogSensor sensor = new AnalogSensor();
+        sensor.setName(ctx.id.getText());
+        sensor.setPin(14 + Integer.parseInt(ctx.port.getText().substring(1)));
+        this.theApp.getBricks().add(sensor);
+        sensors.put(sensor.getName(), sensor);
+    }
+
+    @Override
+    public void enterAnalogActuator(ArduinomlParser.AnalogActuatorContext ctx) {
+        AnalogActuator actuator = new AnalogActuator();
+        actuator.setName(ctx.location().id.getText());
+        actuator.setPin(Integer.parseInt(ctx.location().port.getText()));
+        this.theApp.getBricks().add(actuator);
+        analogActuators.put(actuator.getName(), actuator);
+    }
+
     @Override
     public void enterState(ArduinomlParser.StateContext ctx) {
         State local = new State();
@@ -125,10 +153,42 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
     @Override
-    public void enterAction(ArduinomlParser.ActionContext ctx) {
+    public void enterSignalAction(ArduinomlParser.SignalActionContext ctx) {
+        String name = ctx.receiver.getText();
+        if (analogActuators.containsKey(name))
+            throw new IllegalArgumentException("Actionneur '" + name + "' analogique : il attend une valeur 0..255 ou un capteur analogique, pas " + ctx.value.getText());
         SignalAction action = new SignalAction();
-        action.setActuator(lookup(actuators, ctx.receiver.getText(), "Actionneur"));
+        action.setActuator(lookup(actuators, name, "Actionneur"));
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
+        currentState.getActions().add(action);
+    }
+
+    // Extension 2 : led <= 128  ->  AnalogAction(led, ConstantValue(128))
+    @Override
+    public void enterConstantAction(ArduinomlParser.ConstantActionContext ctx) {
+        ConstantValue value = new ConstantValue();
+        value.setValue(Integer.parseInt(ctx.constant.getText()));
+        addAnalogAction(ctx.receiver.getText(), value);
+    }
+
+    // Extension 2 : led <= temp  ->  AnalogAction(led, SensorValue(temp))
+    @Override
+    public void enterSensorValueAction(ArduinomlParser.SensorValueActionContext ctx) {
+        String source = ctx.source.getText();
+        Sensor sensor = lookup(sensors, source, "Capteur");
+        if (!(sensor instanceof AnalogSensor))
+            throw new IllegalArgumentException("Capteur '" + source + "' numerique : seule la valeur d'un capteur analogique peut etre recopiee");
+        SensorValue value = new SensorValue();
+        value.setSensor((AnalogSensor) sensor);
+        addAnalogAction(ctx.receiver.getText(), value);
+    }
+
+    private void addAnalogAction(String name, AnalogValue value) {
+        if (actuators.containsKey(name))
+            throw new IllegalArgumentException("Actionneur '" + name + "' numerique : il attend HIGH ou LOW");
+        AnalogAction action = new AnalogAction();
+        action.setActuator(lookup(analogActuators, name, "Actionneur"));
+        action.setValue(value);
         currentState.getActions().add(action);
     }
 
@@ -162,6 +222,15 @@ public class ModelBuilder extends ArduinomlBaseListener {
             condition.setEdge(EDGE.valueOf(c.edge.getText()));
             return condition;
         }
+        if (ctx instanceof ArduinomlParser.ThresholdConditionContext) {
+            // temp > 600  ->  ThresholdCondition(temp, GT, 600)
+            ArduinomlParser.ThresholdConditionContext c = (ArduinomlParser.ThresholdConditionContext) ctx;
+            ThresholdCondition condition = new ThresholdCondition();
+            condition.setSensor(lookup(sensors, c.trigger.getText(), "Capteur")); // refuse un capteur numerique
+            condition.setComparator(comparator(c.comparator().getText()));
+            condition.setThreshold(Integer.parseInt(c.threshold.getText()));
+            return condition;
+        }
         if (ctx instanceof ArduinomlParser.AndConditionContext) {
             ArduinomlParser.AndConditionContext c = (ArduinomlParser.AndConditionContext) ctx;
             return binary(LogicalOperator.AND, buildCondition(c.left), buildCondition(c.right));
@@ -179,6 +248,12 @@ public class ModelBuilder extends ArduinomlBaseListener {
             return buildCondition(((ArduinomlParser.ParenConditionContext) ctx).condition());
         }
         throw new IllegalStateException("Unknown condition: " + ctx.getText());
+    }
+
+    private static Comparator comparator(String symbol) {
+        for (Comparator comparator : Comparator.values())
+            if (comparator.getSymbol().equals(symbol)) return comparator;
+        throw new IllegalStateException("Unknown comparator: " + symbol);
     }
 
     private BinaryCondition binary(LogicalOperator operator, Condition left, Condition right) {

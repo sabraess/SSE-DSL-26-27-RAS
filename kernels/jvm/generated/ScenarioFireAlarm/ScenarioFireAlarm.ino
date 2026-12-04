@@ -54,7 +54,7 @@ void loop() {
 			lcd.print(lcdBuffer);
 			lcd.print("      ");
 			if (millis() - lastDebounceTime > debounce) {
-				if ((tempValue <= 600)) {
+				if ((tempValue < 570)) {
 					lastDebounceTime = millis();
 					lcd.clear();
 					currentState = normal;

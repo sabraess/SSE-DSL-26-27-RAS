@@ -43,5 +43,12 @@ contribute(currentType(subType('groovy.lang.Script'))) {
 	method type: Script, name: 'or', params: [sensor:Object], doc: 'Define an alternative Sensor that triggers the Transition'
 	method type: Script, name: 'is', params: [edge:Object], doc: 'Trigger the Transition on an edge of the Sensor (rising or falling)'
 
+	method type: Script, name: 'analogSensor', params: [name:String], doc: 'Declare an analog sensor (pin A0..A5)'
+	method type: Script, name: 'analogActuator', params: [name:String], doc: 'Declare an analog actuator (PWM pin)'
+	method type: Script, name: 'above', params: [threshold:Integer], doc: 'Trigger the Transition when the analog Sensor is above the threshold (0..1023)'
+	method type: Script, name: 'below', params: [threshold:Integer], doc: 'Trigger the Transition when the analog Sensor is below the threshold (0..1023)'
+	method type: Script, name: 'atLeast', params: [threshold:Integer], doc: 'Trigger the Transition when the analog Sensor is at least the threshold'
+	method type: Script, name: 'atMost', params: [threshold:Integer], doc: 'Trigger the Transition when the analog Sensor is at most the threshold'
+
 	method type: void, name: 'export', params: [name:String], doc: 'Export the Arduino Script and define its name'
 }
