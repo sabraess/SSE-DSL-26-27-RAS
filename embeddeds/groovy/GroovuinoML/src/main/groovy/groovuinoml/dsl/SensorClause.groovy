@@ -2,6 +2,7 @@ package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.EDGE
 import io.github.mosser.arduinoml.kernel.structural.Sensor
+import io.github.mosser.arduinoml.kernel.structural.SIGNAL
 
 /**
  * Ce qui suit "when <capteur>" ou "and/or <capteur>" dans une transition :
@@ -17,11 +18,24 @@ class SensorClause {
 	GroovuinoMLBasescript script
 
 	def becomes(signal) {
-		next(script.model().createSignalCondition(sensor, script.asSignal(signal)))
+		def value = script.lookup(signal)
+		if (!(value instanceof SIGNAL)) {
+			throw new IllegalArgumentException(usage("${sensor.name} becomes ${value}"))
+		}
+		next(script.model().createSignalCondition(sensor, (SIGNAL) value))
 	}
 
 	// remplace Object.is(...) de Groovy pour cette classe uniquement
 	def is(edge) {
-		next(script.model().createEdgeCondition(sensor, script.asEdge(edge)))
+		def value = script.lookup(edge)
+		if (!(value instanceof EDGE)) {
+			throw new IllegalArgumentException(usage("${sensor.name} is ${value}"))
+		}
+		next(script.model().createEdgeCondition(sensor, (EDGE) value))
+	}
+
+	// message affiche a la place de la GroovyCastException
+	private static String usage(String written) {
+		"'${written}' est invalide : 'becomes high/low' pour un niveau, 'is rising/falling' pour un front"
 	}
 }
