@@ -26,6 +26,7 @@ states          :   state+;
                 |   left=condition 'and' right=condition        # andCondition
                 |   left=condition 'or'  right=condition        # orCondition
                 |   trigger=IDENTIFIER 'is' value=SIGNAL        # signalCondition
+                |   trigger=IDENTIFIER 'is' edge=EDGE           # edgeCondition    // front : le capteur VIENT de changer
                 ;
 
 /*****************
@@ -35,6 +36,7 @@ states          :   state+;
 PORT_NUMBER     :   [1-9] | '11' | '12';
 IDENTIFIER      :   LOWERCASE (LOWERCASE|UPPERCASE|DIGIT)+;
 SIGNAL          :   'HIGH' | 'LOW';
+EDGE            :   'RISING' | 'FALLING';
 
 /*************
  ** Helpers **

@@ -1,3 +1,7 @@
+// Scénario 2 
+// Le buzzer sonne si et seulement si les 2 boutons sont appuyés en même temps ; 
+// relâcher au moins un bouton l’arrête.
+
 sensor "b1" pin 8
 sensor "b2" pin 9
 actuator "buzzer" pin 11

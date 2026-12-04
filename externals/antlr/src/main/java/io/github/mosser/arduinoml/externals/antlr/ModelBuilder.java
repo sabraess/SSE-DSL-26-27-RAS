@@ -7,6 +7,8 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.Action;
 import io.github.mosser.arduinoml.kernel.behavioral.BinaryCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.Condition;
+import io.github.mosser.arduinoml.kernel.behavioral.EDGE;
+import io.github.mosser.arduinoml.kernel.behavioral.EdgeCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.LogicalOperator;
 import io.github.mosser.arduinoml.kernel.behavioral.NotCondition;
 import io.github.mosser.arduinoml.kernel.behavioral.SignalAction;
@@ -55,6 +57,15 @@ public class ModelBuilder extends ArduinomlBaseListener {
 
     private State currentState = null;
 
+    /** Nom utilisé mais jamais déclaré : erreur claire au lieu d'une NullPointerException dans ToWiring. */
+    private static <T> T lookup(Map<String, T> table, String name, String kind) {
+        T found = table.get(name);
+        if (found == null) {
+            throw new IllegalArgumentException(kind + " '" + name + "' utilise mais non declare");
+        }
+        return found;
+    }
+
     /**************************
      ** Listening mechanisms **
      **************************/
@@ -70,7 +81,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
         for (Binding binding : bindings) {
             Transition t = new Transition();
             t.setCondition(binding.condition);
-            t.setNext(states.get(binding.to));
+            t.setNext(lookup(states, binding.to, "Etat"));
             binding.from.getTransitions().add(t);   // a state can own several transitions
         }
         this.built = true;
@@ -116,7 +127,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
     @Override
     public void enterAction(ArduinomlParser.ActionContext ctx) {
         SignalAction action = new SignalAction();
-        action.setActuator(actuators.get(ctx.receiver.getText()));
+        action.setActuator(lookup(actuators, ctx.receiver.getText(), "Actionneur"));
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
         currentState.getActions().add(action);
     }
@@ -139,8 +150,16 @@ public class ModelBuilder extends ArduinomlBaseListener {
         if (ctx instanceof ArduinomlParser.SignalConditionContext) {
             ArduinomlParser.SignalConditionContext c = (ArduinomlParser.SignalConditionContext) ctx;
             SignalCondition condition = new SignalCondition();
-            condition.setSensor(sensors.get(c.trigger.getText()));
+            condition.setSensor(lookup(sensors, c.trigger.getText(), "Capteur"));
             condition.setValue(SIGNAL.valueOf(c.value.getText()));
+            return condition;
+        }
+        if (ctx instanceof ArduinomlParser.EdgeConditionContext) {
+            // button is RISING  ->  EdgeCondition(button, RISING)
+            ArduinomlParser.EdgeConditionContext c = (ArduinomlParser.EdgeConditionContext) ctx;
+            EdgeCondition condition = new EdgeCondition();
+            condition.setSensor(lookup(sensors, c.trigger.getText(), "Capteur"));
+            condition.setEdge(EDGE.valueOf(c.edge.getText()));
             return condition;
         }
         if (ctx instanceof ArduinomlParser.AndConditionContext) {

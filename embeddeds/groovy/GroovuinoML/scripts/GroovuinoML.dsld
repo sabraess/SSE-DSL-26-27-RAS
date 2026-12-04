@@ -7,6 +7,8 @@ import java.lang.reflect.Method;
 contribute(currentType(subType('groovy.lang.Script'))) {
 	property name : 'high', type: Object, provider: 'GroovuinoML', doc: 'Stands for SIGNAL.HIGH'
 	property name : 'low', type: Object, provider: 'GroovuinoML', doc: 'Stands for SIGNAL.LOW'
+	property name : 'rising', type: Object, provider: 'GroovuinoML', doc: 'Stands for EDGE.RISING (the sensor has just gone from LOW to HIGH)'
+	property name : 'falling', type: Object, provider: 'GroovuinoML', doc: 'Stands for EDGE.FALLING (the sensor has just gone from HIGH to LOW)'
 
 //	property name : 'led', type : Object, provider: 'GroovuinoML', doc: 'A variable'
 //	property name : 'led1', type : Object, provider: 'GroovuinoML', doc: 'A variable'
@@ -38,6 +40,8 @@ contribute(currentType(subType('groovy.lang.Script'))) {
 	method type: Script, name: 'when', params: [sensorName:String], doc: 'Identify a Sensor that triggers the Transition'
 	method type: Script, name: 'and', params: [sensor:Object], doc: 'Define another Sensor to triggers the Transition'
 	method type: Script, name: 'and', params: [sensorName:String], doc: 'Define another Sensor to triggers the Transition'
+	method type: Script, name: 'or', params: [sensor:Object], doc: 'Define an alternative Sensor that triggers the Transition'
+	method type: Script, name: 'is', params: [edge:Object], doc: 'Trigger the Transition on an edge of the Sensor (rising or falling)'
 
 	method type: void, name: 'export', params: [name:String], doc: 'Export the Arduino Script and define its name'
 }

@@ -54,10 +54,10 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, state);
 	}
 	
-	public Transition createTransition(State from, State to, Sensor sensor, SIGNAL value) {
+	public Transition createTransition(State from, State to, Condition condition) {
 		Transition transition = new Transition();
 		transition.setNext(to);
-		transition.setCondition(createSignalCondition(sensor, value));
+		transition.setCondition(condition);
 		from.getTransitions().add(transition);   // plusieurs transitions par etat
 		return transition;
 	}
@@ -66,6 +66,14 @@ public class GroovuinoMLModel {
 		SignalCondition condition = new SignalCondition();
 		condition.setSensor(sensor);
 		condition.setValue(value);
+		return condition;
+	}
+
+	// Front : le capteur vient de passer de LOW a HIGH (RISING) ou de HIGH a LOW (FALLING)
+	public EdgeCondition createEdgeCondition(Sensor sensor, EDGE edge) {
+		EdgeCondition condition = new EdgeCondition();
+		condition.setSensor(sensor);
+		condition.setEdge(edge);
 		return condition;
 	}
 
