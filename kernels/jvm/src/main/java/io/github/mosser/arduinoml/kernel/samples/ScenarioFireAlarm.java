@@ -17,36 +17,34 @@ import java.util.List;
  * sinon la luminosité de la LED suit la température.
  * L'écran LCD (extension 1) affiche la valeur du capteur : les deux extensions se combinent.
  *
- * Câblage : capteur de température sur A0 (14), buzzer sur D11,
- *           LED d'alarme sur D10 (PWM), écran LCD sur BUS1 (D2..D9).
+ * Câblage : capteur de température sur A4, buzzer sur D8,
+ *           LED d'alarme sur D9 (PWM), écran LCD sur BUS2.
  *
- * Seuils en valeur BRUTE (0..1023) : FIRE_THRESHOLD correspond à ~57 °C,
- * à calibrer selon le capteur (cf. ThresholdCondition).
- * Deux seuils (hystérésis) : on entre en alarme au-dessus de FIRE_THRESHOLD et on n'en sort
- * qu'en dessous de CLEAR_THRESHOLD, sinon le bruit du capteur ferait basculer l'état en boucle.
+ * Seuils en valeur brute, mesurés sur la carte avec le scénario complet : ~570 au repos.
+ * Deux seuils (hystérésis) pour éviter que l'état bascule en boucle.
  */
 public class ScenarioFireAlarm {
 
 	static final int FIRE_THRESHOLD = 600;
-	static final int CLEAR_THRESHOLD = 570;
+	static final int CLEAR_THRESHOLD = 585;
 
 	public static void main(String[] args) {
 		// Briques
 		AnalogSensor temp = new AnalogSensor();
 		temp.setName("temp");
-		temp.setPin(14);                      // A0
+		temp.setPin(18);                      // A4
 
 		DigitalActuator buzzer = new DigitalActuator();
 		buzzer.setName("buzzer");
-		buzzer.setPin(11);
+		buzzer.setPin(8);
 
 		AnalogActuator alarmLed = new AnalogActuator();
 		alarmLed.setName("alarmLed");
-		alarmLed.setPin(10);                  // pin PWM
+		alarmLed.setPin(9);                   // pin PWM
 
 		LcdScreen lcd = new LcdScreen();
 		lcd.setName("lcd");
-		lcd.setBus(BUS.BUS1);
+		lcd.setBus(BUS.BUS2);
 
 		// États
 		State normal = new State(); normal.setName("normal");
