@@ -5,8 +5,11 @@ import java.util.*;
 import groovy.lang.Binding;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
+import io.github.mosser.arduinoml.kernel.behavioral.Comparator;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
+import io.github.mosser.arduinoml.kernel.structural.AnalogActuator;
+import io.github.mosser.arduinoml.kernel.structural.AnalogSensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
 import io.github.mosser.arduinoml.kernel.structural.BUS;
@@ -46,6 +49,53 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, actuator);
 	}
 	
+	public void createAnalogSensor(String name, Integer pinNumber) {
+		AnalogSensor sensor = new AnalogSensor();
+		sensor.setName(name);
+		sensor.setPin(pinNumber);
+		this.bricks.add(sensor);
+		this.binding.setVariable(name, sensor);
+	}
+
+	public void createAnalogActuator(String name, Integer pinNumber) {
+		AnalogActuator actuator = new AnalogActuator();
+		actuator.setName(name);
+		actuator.setPin(pinNumber);
+		this.bricks.add(actuator);
+		this.binding.setVariable(name, actuator);
+	}
+
+	// le type de l'actionneur choisit l'action
+	public Action createAction(Object actuator, Object value) {
+		if (actuator instanceof DigitalActuator) {
+			if (!(value instanceof SIGNAL))
+				throw new IllegalArgumentException("'" + ((DigitalActuator) actuator).getName() + " becomes " + written(value) + "' : actionneur numerique, il attend high ou low");
+			SignalAction action = new SignalAction();
+			action.setActuator((DigitalActuator) actuator);
+			action.setValue((SIGNAL) value);
+			return action;
+		}
+		if (actuator instanceof AnalogActuator) {
+			AnalogValue analogValue;
+			if (value instanceof Integer) {
+				ConstantValue constant = new ConstantValue();
+				constant.setValue((Integer) value);
+				analogValue = constant;
+			} else if (value instanceof AnalogSensor) {
+				SensorValue copy = new SensorValue();
+				copy.setSensor((AnalogSensor) value);
+				analogValue = copy;
+			} else {
+				throw new IllegalArgumentException("'" + ((AnalogActuator) actuator).getName() + " becomes " + written(value) + "' : actionneur analogique, il attend une valeur 0..255 ou un capteur analogique");
+			}
+			AnalogAction action = new AnalogAction();
+			action.setActuator((AnalogActuator) actuator);
+			action.setValue(analogValue);
+			return action;
+		}
+		throw new IllegalArgumentException("'" + actuator + "' n'est pas un actionneur declare");
+	}
+
 	public void createState(String name, List<Action> actions) {
 		State state = new State();
 		state.setName(name);
@@ -74,6 +124,22 @@ public class GroovuinoMLModel {
 		EdgeCondition condition = new EdgeCondition();
 		condition.setSensor(sensor);
 		condition.setEdge(edge);
+		return condition;
+	}
+
+	private static String written(Object value) {
+		if (value instanceof Brick) return ((Brick) value).getName();
+		if (value instanceof Enum) return value.toString().toLowerCase();
+		return String.valueOf(value);
+	}
+
+	public ThresholdCondition createThresholdCondition(Sensor sensor, Comparator comparator, Object threshold) {
+		if (!(threshold instanceof Integer))
+			throw new IllegalArgumentException("Le seuil sur '" + sensor.getName() + "' doit etre un nombre entier, pas '" + written(threshold) + "'");
+		ThresholdCondition condition = new ThresholdCondition();
+		condition.setSensor(sensor);
+		condition.setComparator(comparator);
+		condition.setThreshold((Integer) threshold);
 		return condition;
 	}
 

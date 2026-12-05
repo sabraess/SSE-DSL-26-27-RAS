@@ -33,6 +33,16 @@ abstract class GroovuinoMLBasescript extends Script {
 		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createActuator(name, n) }]
 	}
 	
+	// analogSensor "name" pin A1..A5
+	def analogSensor(String name) {
+		[pin: { n -> model().createAnalogSensor(name, n) }]
+	}
+
+	// analogActuator "name" pin n
+	def analogActuator(String name) {
+		[pin: { n -> model().createAnalogActuator(name, n) }]
+	}
+
 	// screen "name" onBus n
 	def screen(String name) {
 		[onBus: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createScreen(name, n) }]
@@ -45,11 +55,8 @@ abstract class GroovuinoMLBasescript extends Script {
 		// recursive closure to allow multiple and statements
 		def closure
 		closure = { actuator -> 
-			[becomes: { signal ->
-				SignalAction action = new SignalAction()
-				action.setActuator(actuator instanceof String ? (DigitalActuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (DigitalActuator)actuator)
-				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
-				actions.add(action)
+			[becomes: { value ->
+				actions.add(model().createAction(lookup(actuator), lookup(value)))
 				[and: closure]
 			},
 			displays: { Object... parts ->
@@ -78,7 +85,7 @@ abstract class GroovuinoMLBasescript extends Script {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
 	}
 	
-	// from state1 to state2 when sensor (becomes signal | is edge) [and|or sensor (becomes signal | is edge)]*
+	// from state1 to state2 when sensor (becomes signal | is edge | above/below n) [and|or sensor (becomes signal | is edge)]*
 	def from(state1) {
 		[to: { state2 ->
 			[when: { sensor ->

@@ -9,14 +9,19 @@ root            :   declaration bricks states EOF;
 
 declaration     :   'application' name=IDENTIFIER;
 
-bricks          :   (sensor|actuator)+;
+bricks          :   (sensor|actuator|analogSensor|analogActuator)+;
     sensor      :   'sensor'   location ;
     actuator    :   'actuator' location ;
     location    :   id=IDENTIFIER ':' port=PORT_NUMBER;
+    analogSensor    :   'analog' 'sensor'   id=IDENTIFIER ':' port=ANALOG_PORT ;
+    analogActuator  :   'analog' 'actuator' location ;
 
 states          :   state+;
     state       :   initial? name=IDENTIFIER '{'  action+ transition+ '}';
-    action      :   receiver=IDENTIFIER '<=' value=SIGNAL;
+    action      :   receiver=IDENTIFIER '<=' value=SIGNAL       # signalAction
+                |   receiver=IDENTIFIER '<=' constant=number    # constantAction
+                |   receiver=IDENTIFIER '<=' source=IDENTIFIER  # sensorValueAction
+                ;
     transition  :   condition '=>' next=IDENTIFIER ;
     initial     :   '->';
 
@@ -27,13 +32,19 @@ states          :   state+;
                 |   left=condition 'or'  right=condition        # orCondition
                 |   trigger=IDENTIFIER 'is' value=SIGNAL        # signalCondition
                 |   trigger=IDENTIFIER 'is' edge=EDGE           # edgeCondition    // front : le capteur VIENT de changer
+                |   trigger=IDENTIFIER comparator threshold=number  # thresholdCondition
                 ;
+
+    comparator  :   '<' | '<=' | '>' | '>=' | '==' ;
+    number      :   INT | PORT_NUMBER ;
 
 /*****************
  ** Lexer rules **
  *****************/
 
-PORT_NUMBER     :   [1-9] | '11' | '12';
+PORT_NUMBER     :   [1-9] | '10' | '11' | '12';
+ANALOG_PORT     :   'A' [1-5];
+INT             :   [0-9]+;
 IDENTIFIER      :   LOWERCASE (LOWERCASE|UPPERCASE|DIGIT)+;
 SIGNAL          :   'HIGH' | 'LOW';
 EDGE            :   'RISING' | 'FALLING';

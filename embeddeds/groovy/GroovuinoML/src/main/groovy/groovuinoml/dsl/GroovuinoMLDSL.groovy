@@ -22,6 +22,7 @@ class GroovuinoMLDSL {
 		binding.setVariable("low", SIGNAL.LOW)
 		binding.setVariable("rising", EDGE.RISING)
 		binding.setVariable("falling", EDGE.FALLING)
+		(1..5).each { i -> binding.setVariable("A" + i, 14 + i) }
 	}
 	
 	private static CompilerConfiguration getDSLConfiguration() {
