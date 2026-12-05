@@ -33,8 +33,8 @@ void loop() {
 		case startState:
 			digitalWrite(8,LOW);
 			lcd.setCursor(0, 0);
-			lcd.print("Hi !! :(°)");
-			lcd.print("      ");
+			lcd.print("Hi !! :)");
+			lcd.print("        ");
 			if (millis() - lastDebounceTime > debounce) {
 				if (buttonState == HIGH) {
 					lastDebounceTime = millis();

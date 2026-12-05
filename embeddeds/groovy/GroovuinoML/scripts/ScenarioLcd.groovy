@@ -7,7 +7,7 @@ sensor "button" pin 9
 actuator "led" pin 8
 screen "lcd" onBus 2
 
-state "startState" means led becomes low and lcd displays "Hi !! :(°)" onLine 0
+state "startState" means led becomes low and lcd displays "Hi !! :)" onLine 0
 state "on" means led becomes high and lcd displays "button := ", button onLine 0 and lcd displays "led := ", led onLine 1
 state "off" means led becomes low and lcd displays "button := ", button onLine 0 and lcd displays "led := ", led onLine 1
 
