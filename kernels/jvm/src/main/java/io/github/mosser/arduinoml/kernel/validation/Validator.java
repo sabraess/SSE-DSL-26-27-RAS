@@ -95,17 +95,17 @@ public class Validator {
 	// Extension 2 : briques analogiques
 	// ------------------------------------------------------------------
 
-	/** Pins analogiques : A0..A5 (14..19) pour lire 0..1023 */
-	private static final List<Integer> ANALOG_INPUT_PINS = Arrays.asList(14, 15, 16, 17, 18, 19);
+	/** Entrees analogiques du shield : A1..A5 (15..19) */
+	private static final List<Integer> ANALOG_INPUT_PINS = Arrays.asList(15, 16, 17, 18, 19);
 	/** Pins PWM de l'Arduino Uno : seules capables de produire une valeur 0..255 */
 	private static final List<Integer> PWM_PINS = Arrays.asList(3, 5, 6, 9, 10, 11);
 
-	/** Un capteur analogique doit être sur A0..A5, un actionneur analogique sur une pin PWM. */
+	/** Un capteur analogique doit être sur A1..A5, un actionneur analogique sur une pin PWM. */
 	private void checkAnalogPins(App app) {
 		for (Brick brick : app.getBricks()) {
 			if (brick instanceof AnalogSensor && !ANALOG_INPUT_PINS.contains(((AnalogSensor) brick).getPin())) {
 				errors.add("Le capteur analogique '" + brick.getName() + "' est sur la broche "
-						+ ((AnalogSensor) brick).getPin() + " : il doit etre sur A0..A5 (14..19)");
+						+ ((AnalogSensor) brick).getPin() + " : il doit etre sur A1..A5 (15..19)");
 			}
 			if (brick instanceof AnalogActuator && !PWM_PINS.contains(((AnalogActuator) brick).getPin())) {
 				errors.add("L'actionneur analogique '" + brick.getName() + "' est sur la broche "

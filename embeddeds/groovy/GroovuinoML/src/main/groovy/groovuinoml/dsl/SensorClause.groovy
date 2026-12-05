@@ -10,7 +10,7 @@ import io.github.mosser.arduinoml.kernel.structural.SIGNAL
  *   button becomes high   -> SignalCondition (niveau)
  *   button is rising      -> EdgeCondition RISING  (le bouton vient d'etre appuye)
  *   button is falling     -> EdgeCondition FALLING (le bouton vient d'etre relache)
- *   temp above 600        -> ThresholdCondition temp > 600  (extension 2, aussi below / atLeast / atMost)
+ *   temp above 540        -> ThresholdCondition temp > 540
  * Toujours "mot argument" : sinon Groovy ne peut plus enchainer "and ..." / "or ..." derriere.
  * La condition construite est passee a "next", qui renvoie la suite de la phrase (and / or).
  */
@@ -36,7 +36,6 @@ class SensorClause {
 		next(script.model().createEdgeCondition(sensor, (EDGE) value))
 	}
 
-	// Extension 2 : seuils sur un capteur analogique (valeur brute 0..1023)
 	def above(n)   { compare(Comparator.GT, n) }
 	def below(n)   { compare(Comparator.LT, n) }
 	def atLeast(n) { compare(Comparator.GE, n) }

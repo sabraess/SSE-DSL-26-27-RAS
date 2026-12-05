@@ -33,12 +33,12 @@ abstract class GroovuinoMLBasescript extends Script {
 		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createActuator(name, n) }]
 	}
 	
-	// Extension 2 : analogSensor "name" pin A0  (A0..A5 valent 14..19, voir GroovuinoMLDSL)
+	// analogSensor "name" pin A1..A5
 	def analogSensor(String name) {
 		[pin: { n -> model().createAnalogSensor(name, n) }]
 	}
 
-	// Extension 2 : analogActuator "name" pin n  (n : broche PWM)
+	// analogActuator "name" pin n
 	def analogActuator(String name) {
 		[pin: { n -> model().createAnalogActuator(name, n) }]
 	}
@@ -55,7 +55,6 @@ abstract class GroovuinoMLBasescript extends Script {
 		// recursive closure to allow multiple and statements
 		def closure
 		closure = { actuator -> 
-			// led becomes high (numerique) | alarmLed becomes 128 | alarmLed becomes temp (analogique)
 			[becomes: { value ->
 				actions.add(model().createAction(lookup(actuator), lookup(value)))
 				[and: closure]

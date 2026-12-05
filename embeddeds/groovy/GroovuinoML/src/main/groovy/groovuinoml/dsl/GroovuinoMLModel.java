@@ -5,7 +5,7 @@ import java.util.*;
 import groovy.lang.Binding;
 import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
-import io.github.mosser.arduinoml.kernel.behavioral.Comparator; // et non java.util.Comparator
+import io.github.mosser.arduinoml.kernel.behavioral.Comparator;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.AnalogActuator;
@@ -49,7 +49,6 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, actuator);
 	}
 	
-	// Extension 2 : capteur analogique (A0..A5 = broches 14..19)
 	public void createAnalogSensor(String name, Integer pinNumber) {
 		AnalogSensor sensor = new AnalogSensor();
 		sensor.setName(name);
@@ -58,7 +57,6 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, sensor);
 	}
 
-	// Extension 2 : actionneur analogique (broche PWM)
 	public void createAnalogActuator(String name, Integer pinNumber) {
 		AnalogActuator actuator = new AnalogActuator();
 		actuator.setName(name);
@@ -67,12 +65,7 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, actuator);
 	}
 
-	/**
-	 * "x becomes v" dans un etat : le type de x decide de l'action.
-	 *   led becomes high       -> SignalAction
-	 *   alarmLed becomes 128   -> AnalogAction(ConstantValue)
-	 *   alarmLed becomes temp  -> AnalogAction(SensorValue)
-	 */
+	// le type de l'actionneur choisit l'action
 	public Action createAction(Object actuator, Object value) {
 		if (actuator instanceof DigitalActuator) {
 			if (!(value instanceof SIGNAL))
@@ -134,19 +127,17 @@ public class GroovuinoMLModel {
 		return condition;
 	}
 
-	// une valeur telle qu'on l'ecrit dans le script : "button", "high"... (pour les messages d'erreur)
 	private static String written(Object value) {
 		if (value instanceof Brick) return ((Brick) value).getName();
 		if (value instanceof Enum) return value.toString().toLowerCase();
 		return String.valueOf(value);
 	}
 
-	// Extension 2 : seuil sur un capteur analogique (temp above 600 -> temp > 600)
 	public ThresholdCondition createThresholdCondition(Sensor sensor, Comparator comparator, Object threshold) {
 		if (!(threshold instanceof Integer))
 			throw new IllegalArgumentException("Le seuil sur '" + sensor.getName() + "' doit etre un nombre entier, pas '" + written(threshold) + "'");
 		ThresholdCondition condition = new ThresholdCondition();
-		condition.setSensor(sensor);   // refuse un capteur numerique (message du kernel)
+		condition.setSensor(sensor);
 		condition.setComparator(comparator);
 		condition.setThreshold((Integer) threshold);
 		return condition;

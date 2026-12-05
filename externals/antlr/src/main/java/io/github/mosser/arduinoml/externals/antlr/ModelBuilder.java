@@ -119,7 +119,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
         actuators.put(actuator.getName(), actuator);
     }
 
-    // Extension 2 : A0..A5 correspondent aux broches 14..19 de l'Arduino Uno
+    // A1..A5 -> broches 15..19
     @Override
     public void enterAnalogSensor(ArduinomlParser.AnalogSensorContext ctx) {
         AnalogSensor sensor = new AnalogSensor();
@@ -163,7 +163,6 @@ public class ModelBuilder extends ArduinomlBaseListener {
         currentState.getActions().add(action);
     }
 
-    // Extension 2 : led <= 128  ->  AnalogAction(led, ConstantValue(128))
     @Override
     public void enterConstantAction(ArduinomlParser.ConstantActionContext ctx) {
         ConstantValue value = new ConstantValue();
@@ -171,7 +170,6 @@ public class ModelBuilder extends ArduinomlBaseListener {
         addAnalogAction(ctx.receiver.getText(), value);
     }
 
-    // Extension 2 : led <= temp  ->  AnalogAction(led, SensorValue(temp))
     @Override
     public void enterSensorValueAction(ArduinomlParser.SensorValueActionContext ctx) {
         String source = ctx.source.getText();
@@ -223,10 +221,9 @@ public class ModelBuilder extends ArduinomlBaseListener {
             return condition;
         }
         if (ctx instanceof ArduinomlParser.ThresholdConditionContext) {
-            // temp > 600  ->  ThresholdCondition(temp, GT, 600)
             ArduinomlParser.ThresholdConditionContext c = (ArduinomlParser.ThresholdConditionContext) ctx;
             ThresholdCondition condition = new ThresholdCondition();
-            condition.setSensor(lookup(sensors, c.trigger.getText(), "Capteur")); // refuse un capteur numerique
+            condition.setSensor(lookup(sensors, c.trigger.getText(), "Capteur"));
             condition.setComparator(comparator(c.comparator().getText()));
             condition.setThreshold(Integer.parseInt(c.threshold.getText()));
             return condition;
