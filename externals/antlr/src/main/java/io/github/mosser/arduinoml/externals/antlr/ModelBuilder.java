@@ -237,12 +237,25 @@ public class ModelBuilder extends ArduinomlBaseListener {
         currentState.getActions().add(action);
     }
 
+    /**
+     * Une brique affichable est un capteur ou un actionneur (numérique ou analogique), pas l'écran lui-même.
+     */
     private DisplayableBrick displayable(String name) {
         if (sensors.containsKey(name)) {
             return sensors.get(name);
         }
-        return lookup(actuators, name, "Capteur ou actionneur");
+        if (actuators.containsKey(name)) {
+            return actuators.get(name);
+        }
+        if (analogActuators.containsKey(name)) {
+            return analogActuators.get(name);
+        }
+        if (screens.containsKey(name)) {
+            throw new IllegalArgumentException("L'ecran '" + name + "' ne peut pas s'afficher lui-meme");
+        }
+        throw new IllegalArgumentException("Capteur ou actionneur '" + name + "' utilise mais non declare");
     }
+    
     /**
      * Transforms the parse tree of a condition into kernel Condition objects (recursive).
      *   b1 is HIGH and b2 is HIGH  ->  BinaryCondition(AND, SignalCondition(b1, HIGH), SignalCondition(b2, HIGH))
