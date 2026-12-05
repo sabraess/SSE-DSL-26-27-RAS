@@ -9,20 +9,23 @@ root            :   declaration bricks states EOF;
 
 declaration     :   'application' name=IDENTIFIER;
 
-bricks          :   (sensor|actuator|analogSensor|analogActuator)+;
+bricks          :   (sensor|actuator|screen|analogSensor|analogActuator)+;
     sensor      :   'sensor'   location ;
     actuator    :   'actuator' location ;
+    screen      :   'screen' id=IDENTIFIER ':' bus=BUS_NAME;
     location    :   id=IDENTIFIER ':' port=PORT_NUMBER;
     analogSensor    :   'analog' 'sensor'   id=IDENTIFIER ':' port=ANALOG_PORT ;
     analogActuator  :   'analog' 'actuator' location ;
 
 states          :   state+;
     state       :   initial? name=IDENTIFIER '{'  action+ transition+ '}';
-    action      :   receiver=IDENTIFIER '<=' value=SIGNAL       # signalAction
+    action      :   receiver=IDENTIFIER '<=' value=SIGNAL # signalAction
+                |   receiver=IDENTIFIER '[' line=(PORT_NUMBER|NUMBER) ']' '<=' part ('+' part)* # displayAction
                 |   receiver=IDENTIFIER '<=' constant=number    # constantAction
                 |   receiver=IDENTIFIER '<=' source=IDENTIFIER  # sensorValueAction
                 ;
     transition  :   condition '=>' next=IDENTIFIER ;
+    part        :   text=TEXT | brick=IDENTIFIER;
     initial     :   '->';
 
     // Conditions : par ordre de priorité décroissante (parenthèses > not > and > or)
@@ -36,15 +39,17 @@ states          :   state+;
                 ;
 
     comparator  :   '<' | '<=' | '>' | '>=' | '==' ;
-    number      :   INT | PORT_NUMBER ;
+    number      :   NUMBER | PORT_NUMBER ;
 
 /*****************
  ** Lexer rules **
  *****************/
 
-PORT_NUMBER     :   [1-9] | '10' | '11' | '12';
+PORT_NUMBER     :   [1-9] | '10' |'11' | '12';
+NUMBER          :   DIGIT+;
+BUS_NAME        :   'BUS1' | 'BUS2' | 'BUS3';
+TEXT            :   '"' ~["\\\r\n]* '"';
 ANALOG_PORT     :   'A' [1-5];
-INT             :   [0-9]+;
 IDENTIFIER      :   LOWERCASE (LOWERCASE|UPPERCASE|DIGIT)+;
 SIGNAL          :   'HIGH' | 'LOW';
 EDGE            :   'RISING' | 'FALLING';
