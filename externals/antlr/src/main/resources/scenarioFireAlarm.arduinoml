@@ -1,20 +1,23 @@
 application fireAlarm
 
-# Extension 2 - detection d'incendie
+# Extension 2 - detection d'incendie, avec l'ecran LCD de l'extension 1
 # Seuils en valeur brute, mesures sur la carte avec le scenario complet : ~570 au repos.
 
 analog sensor temp: A4
 actuator buzzer: 8
 analog actuator alarmLed: 9
+screen lcd: BUS2
 
 -> normal {
     buzzer <= LOW
     alarmLed <= temp
+    lcd[0] <= "temp: " + temp
     temp > 600 => fire
 }
 
 fire {
     buzzer <= HIGH
     alarmLed <= 255
+    lcd[0] <= "FIRE! " + temp
     temp < 585 => normal
 }

@@ -67,6 +67,10 @@ abstract class GroovuinoMLBasescript extends Script {
 						TextPart text = new TextPart()
 						text.setText((String) part)
 						action.getParts().add(text)
+					} else if (part instanceof LcdScreen) {
+						throw new IllegalArgumentException("L'ecran '${part.name}' ne peut pas s'afficher lui-meme")
+					} else if (!(part instanceof DisplayableBrick)) {
+						throw new IllegalArgumentException("'${part}' ne peut pas etre affiche : ecrire un texte entre guillemets ou le nom d'un capteur/actionneur")
 					} else {
 						BrickStatusPart status = new BrickStatusPart()
 						status.setBrick((DisplayableBrick) part)

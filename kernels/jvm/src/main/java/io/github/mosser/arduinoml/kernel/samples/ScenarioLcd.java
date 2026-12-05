@@ -13,10 +13,11 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.BUS;
 import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
+import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
+import io.github.mosser.arduinoml.kernel.structural.DisplayableBrick;
 import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
-import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
 import io.github.mosser.arduinoml.kernel.validation.Validator;
 
 import java.util.Arrays;
@@ -24,14 +25,16 @@ import java.util.List;
 
 /**
  * Extension 1 - scénario d'acceptance :
- * la valeur d'un capteur est affichée sur l'écran LCD, comme spécifié dans le modèle.
+ * la valeur d'un capteur et d'un actionneur est affichée sur l'écran LCD, comme spécifié dans le modèle.
  *
- * Comme le scénario 1 : la LED suit le bouton (appuyé = allumée, relâché = éteinte).
- * En plus, l'écran affiche en temps réel "button := HIGH" ou "button := LOW"
- * sur la ligne 0, et "ALARM" sur la ligne 1 quand la LED est allumée.
+ * Au démarrage, l'écran affiche un message constant ("Hi !! :)").
+ * Dès le premier appui, il affiche en temps réel "button := HIGH/LOW" sur la ligne 0
+ * et "led := HIGH/LOW" sur la ligne 1. La LED suit le bouton.
+ *
+ * Même scénario que scripts/ScenarioLcd.groovy et scenarioLcd.arduinoml : les trois génèrent le même code.
  *
  * Câblage : l'écran est sur BUS2 (D10-D13, A0-A3),
- * donc le bouton (D9) et la LED (D8) sont sur des broches de BUS1, libres.
+ * donc le bouton (D9) et la LED (D8) sont sur les seuls connecteurs numériques restants.
  */
 public class ScenarioLcd {
 
@@ -50,33 +53,43 @@ public class ScenarioLcd {
 		lcd.setBus(BUS.BUS2);
 
 		// States
-		State off = new State();
-		off.setName("off");
+		State startState = new State();
+		startState.setName("startState");
 
 		State on = new State();
 		on.setName("on");
 
-		// Actions de off : LED éteinte + "button := <etat>" sur la ligne 0
-		off.setActions(Arrays.asList(
-				signal(led, SIGNAL.LOW),
-				display(lcd, 0, text("button := "), status(button))));
+		State off = new State();
+		off.setName("off");
 
-		// Actions de on : LED allumée + "button := <etat>" sur la ligne 0 + "ALARM" sur la ligne 1
+		// startState : LED éteinte + message constant sur la ligne 0
+		startState.setActions(Arrays.asList(
+				signal(led, SIGNAL.LOW),
+				display(lcd, 0, text("Hi !! :)"))));
+
+		// on : LED allumée + état du bouton (ligne 0) et de la LED (ligne 1)
 		on.setActions(Arrays.asList(
 				signal(led, SIGNAL.HIGH),
 				display(lcd, 0, text("button := "), status(button)),
-				display(lcd, 1, text("ALARM"))));
+				display(lcd, 1, text("led := "), status(led))));
 
-		// Transitions (comme le scénario 1)
-		off.setTransitions(Arrays.asList(transition(button, SIGNAL.HIGH, on)));
+		// off : LED éteinte + mêmes affichages
+		off.setActions(Arrays.asList(
+				signal(led, SIGNAL.LOW),
+				display(lcd, 0, text("button := "), status(button)),
+				display(lcd, 1, text("led := "), status(led))));
+
+		// Transitions : la LED suit le bouton
+		startState.setTransitions(Arrays.asList(transition(button, SIGNAL.HIGH, on)));
 		on.setTransitions(Arrays.asList(transition(button, SIGNAL.LOW, off)));
+		off.setTransitions(Arrays.asList(transition(button, SIGNAL.HIGH, on)));
 
-		// L'App
+		// L'App (briques et états dans le même ordre que dans les DSL)
 		App app = new App();
-		app.setName("lcdAlarm");
+		app.setName("lcdStatus");
 		app.setBricks(Arrays.asList(button, led, lcd));
-		app.setStates(Arrays.asList(off, on));
-		app.setInitial(off);
+		app.setStates(Arrays.asList(startState, on, off));
+		app.setInitial(startState);
 
 		// Validation puis génération du code Arduino
 		List<String> errors = new Validator().validate(app);
@@ -104,9 +117,9 @@ public class ScenarioLcd {
 		return part;
 	}
 
-	private static BrickStatusPart status(Sensor sensor) {
+	private static BrickStatusPart status(DisplayableBrick brick) {
 		BrickStatusPart part = new BrickStatusPart();
-		part.setBrick(sensor);
+		part.setBrick(brick);
 		return part;
 	}
 
