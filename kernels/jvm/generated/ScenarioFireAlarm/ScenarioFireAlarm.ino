@@ -1,4 +1,3 @@
-Picked up JAVA_TOOL_OPTIONS: 
 // Wiring code generated from an ArduinoML model
 // Application name: fireAlarm
 
@@ -38,7 +37,7 @@ void loop() {
 			lcd.print(lcdBuffer);
 			lcd.print("      ");
 			if (millis() - lastDebounceTime > debounce) {
-				if ((tempValue > 540)) {
+				if ((tempValue > 600)) {
 					lastDebounceTime = millis();
 					lcd.clear();
 					currentState = fire;
@@ -55,7 +54,7 @@ void loop() {
 			lcd.print(lcdBuffer);
 			lcd.print("      ");
 			if (millis() - lastDebounceTime > debounce) {
-				if ((tempValue < 520)) {
+				if ((tempValue < 585)) {
 					lastDebounceTime = millis();
 					lcd.clear();
 					currentState = normal;

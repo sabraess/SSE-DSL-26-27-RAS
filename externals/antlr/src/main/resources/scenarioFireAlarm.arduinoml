@@ -1,7 +1,7 @@
 application fireAlarm
 
 # Extension 2 - detection d'incendie
-# Seuils en valeur brute, mesures sur la carte : ~505 au repos, ~578 chauffe.
+# Seuils en valeur brute, mesures sur la carte avec le scenario complet : ~570 au repos.
 
 analog sensor temp: A4
 actuator buzzer: 8
@@ -10,11 +10,11 @@ analog actuator alarmLed: 9
 -> normal {
     buzzer <= LOW
     alarmLed <= temp
-    temp > 540 => fire
+    temp > 600 => fire
 }
 
 fire {
     buzzer <= HIGH
     alarmLed <= 255
-    temp < 520 => normal
+    temp < 585 => normal
 }

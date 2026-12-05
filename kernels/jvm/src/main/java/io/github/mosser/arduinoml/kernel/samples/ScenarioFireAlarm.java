@@ -20,13 +20,13 @@ import java.util.List;
  * Câblage : capteur de température sur A4, buzzer sur D8,
  *           LED d'alarme sur D9 (PWM), écran LCD sur BUS2.
  *
- * Seuils en valeur brute, mesurés sur la carte : ~505 au repos, ~578 chauffé.
+ * Seuils en valeur brute, mesurés sur la carte avec le scénario complet : ~570 au repos.
  * Deux seuils (hystérésis) pour éviter que l'état bascule en boucle.
  */
 public class ScenarioFireAlarm {
 
-	static final int FIRE_THRESHOLD = 540;
-	static final int CLEAR_THRESHOLD = 520;
+	static final int FIRE_THRESHOLD = 600;
+	static final int CLEAR_THRESHOLD = 585;
 
 	public static void main(String[] args) {
 		// Briques

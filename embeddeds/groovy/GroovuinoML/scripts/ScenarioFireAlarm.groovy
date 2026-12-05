@@ -1,5 +1,5 @@
 // Extension 2 - detection d'incendie
-// Seuils en valeur brute, mesures sur la carte : ~505 au repos, ~578 chauffe.
+// Seuils en valeur brute, mesures sur la carte avec le scenario complet : ~570 au repos.
 
 analogSensor "temp" pin A4
 actuator "buzzer" pin 8
@@ -11,7 +11,7 @@ state "fire" means buzzer becomes high and alarmLed becomes 255 and lcd displays
 
 initial normal
 
-from normal to fire when temp above 540
-from fire to normal when temp below 520
+from normal to fire when temp above 600
+from fire to normal when temp below 585
 
 export "fireAlarm"
