@@ -18,8 +18,8 @@ int b2Raw = LOW;
 unsigned long b2LastChange = 0;
 
 void setup(){
-  pinMode(8, INPUT);  // b1 [Sensor]
-  pinMode(9, INPUT);  // b2 [Sensor]
+  pinMode(8, INPUT);  // b1 [DigitalSensor]
+  pinMode(9, INPUT);  // b2 [DigitalSensor]
   pinMode(11, OUTPUT); // buzzer [Actuator]
 }
 

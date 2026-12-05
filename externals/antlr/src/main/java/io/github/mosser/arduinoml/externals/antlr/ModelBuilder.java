@@ -19,6 +19,12 @@ import io.github.mosser.arduinoml.kernel.structural.DigitalActuator;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 import io.github.mosser.arduinoml.kernel.structural.DigitalSensor;
+import io.github.mosser.arduinoml.kernel.behavioral.BrickStatusPart;
+import io.github.mosser.arduinoml.kernel.behavioral.DisplayAction;
+import io.github.mosser.arduinoml.kernel.behavioral.TextPart;
+import io.github.mosser.arduinoml.kernel.structural.BUS;
+import io.github.mosser.arduinoml.kernel.structural.DisplayableBrick;
+import io.github.mosser.arduinoml.kernel.structural.LcdScreen;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,6 +54,8 @@ public class ModelBuilder extends ArduinomlBaseListener {
     private Map<String, DigitalActuator> actuators = new HashMap<>();
     private Map<String, State>    states  = new HashMap<>();
     private List<Binding>         bindings  = new ArrayList<>();
+    private Map<String, LcdScreen> screens = new HashMap<>();
+
 
     private class Binding { // used to support state resolution for transitions
         State from;          // state that owns the transition
@@ -125,7 +133,7 @@ public class ModelBuilder extends ArduinomlBaseListener {
     }
 
     @Override
-    public void enterAction(ArduinomlParser.ActionContext ctx) {
+    public void enterSignalAction(ArduinomlParser.SignalActionContext ctx) {
         SignalAction action = new SignalAction();
         action.setActuator(lookup(actuators, ctx.receiver.getText(), "Actionneur"));
         action.setValue(SIGNAL.valueOf(ctx.value.getText()));
@@ -142,6 +150,41 @@ public class ModelBuilder extends ArduinomlBaseListener {
         bindings.add(toBeResolvedLater);
     }
 
+    @Override
+    public void enterScreen(ArduinomlParser.ScreenContext ctx) {
+        LcdScreen screen = new LcdScreen();
+        screen.setName(ctx.id.getText());
+        screen.setBus(BUS.valueOf(ctx.bus.getText()));
+        this.theApp.getBricks().add(screen);
+        screens.put(screen.getName(), screen);
+    }
+
+    @Override
+    public void enterDisplayAction(ArduinomlParser.DisplayActionContext ctx) {
+        DisplayAction action = new DisplayAction();
+        action.setScreen(lookup(screens, ctx.receiver.getText(), "Ecran"));
+        action.setLine(Integer.parseInt(ctx.line.getText()));
+        for (ArduinomlParser.PartContext part : ctx.part()) {
+            if (part.text != null) {
+                String quoted = part.text.getText();
+                TextPart text = new TextPart();
+                text.setText(quoted.substring(1, quoted.length() - 1));   // sans les guillemets
+                action.getParts().add(text);
+            } else {
+                BrickStatusPart status = new BrickStatusPart();
+                status.setBrick(displayable(part.brick.getText()));
+                action.getParts().add(status);
+            }
+        }
+        currentState.getActions().add(action);
+    }
+
+    private DisplayableBrick displayable(String name) {
+        if (sensors.containsKey(name)) {
+            return sensors.get(name);
+        }
+        return lookup(actuators, name, "Capteur ou actionneur");
+    }
     /**
      * Transforms the parse tree of a condition into kernel Condition objects (recursive).
      *   b1 is HIGH and b2 is HIGH  ->  BinaryCondition(AND, SignalCondition(b1, HIGH), SignalCondition(b2, HIGH))

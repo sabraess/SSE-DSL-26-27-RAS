@@ -9,15 +9,19 @@ root            :   declaration bricks states EOF;
 
 declaration     :   'application' name=IDENTIFIER;
 
-bricks          :   (sensor|actuator)+;
+bricks          :   (sensor|actuator|screen)+;
     sensor      :   'sensor'   location ;
     actuator    :   'actuator' location ;
+    screen      :   'screen' id=IDENTIFIER ':' bus=BUS_NAME;
     location    :   id=IDENTIFIER ':' port=PORT_NUMBER;
 
 states          :   state+;
     state       :   initial? name=IDENTIFIER '{'  action+ transition+ '}';
-    action      :   receiver=IDENTIFIER '<=' value=SIGNAL;
+    action      :   receiver=IDENTIFIER '<=' value=SIGNAL # signalAction
+                |   receiver=IDENTIFIER '[' line=(PORT_NUMBER|NUMBER) ']' '<=' part ('+' part)* # displayAction
+                ;
     transition  :   condition '=>' next=IDENTIFIER ;
+    part        :   text=TEXT | brick=IDENTIFIER;
     initial     :   '->';
 
     // Conditions : par ordre de priorité décroissante (parenthèses > not > and > or)
@@ -33,7 +37,10 @@ states          :   state+;
  ** Lexer rules **
  *****************/
 
-PORT_NUMBER     :   [1-9] | '11' | '12';
+PORT_NUMBER     :   [1-9] | '10' |'11' | '12';
+NUMBER          :   DIGIT+;
+BUS_NAME        :   'BUS1' | 'BUS2' | 'BUS3';
+TEXT            :   '"' ~["\\\r\n]* '"';
 IDENTIFIER      :   LOWERCASE (LOWERCASE|UPPERCASE|DIGIT)+;
 SIGNAL          :   'HIGH' | 'LOW';
 EDGE            :   'RISING' | 'FALLING';

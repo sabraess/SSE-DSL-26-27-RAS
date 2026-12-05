@@ -1,0 +1,28 @@
+application lcdStatus
+
+# Extension 1 : écran LCD
+# L'écran sur BUS2 occupe D10-D13 et A0-A3 : le bouton et la LED sont donc sur D9 et D8.
+
+sensor button: 9
+actuator led: 8
+screen lcd: BUS2
+
+-> startState {
+    led <= LOW
+    lcd[0] <= "Hi !! :)"
+    button is HIGH => on
+}
+
+on {
+    led <= HIGH
+    lcd[0] <= "button := " + button
+    lcd[1] <= "led := " + led
+    button is LOW => off
+}
+
+off {
+    led <= LOW
+    lcd[0] <= "button := " + button
+    lcd[1] <= "led := " + led
+    button is HIGH => on
+}
