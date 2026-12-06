@@ -200,6 +200,30 @@ Les modèles impossibles à exécuter sur la carte sont refusés avant la géné
 
 ---
 
-## Crédits
+## Origine du projet et références
 
-Kernel d'origine et squelettes des DSL : [mosser/ArduinoML-kernel](https://github.com/mosser/ArduinoML-kernel), Sébastien Mosser et contributeurs, sous licence LGPL v3 (voir [LICENSE](LICENSE)).
+Ce dépôt part de [mosser/ArduinoML-kernel](https://github.com/mosser/ArduinoML-kernel), le « zoo » d'implémentations d'ArduinoML créé par Sébastien Mosser (version 1.0) et ses contributeurs. Ce dépôt sert de support au cours *DSL Engineering* de Polytech Nice. Nous en avons gardé le kernel Java et les squelettes des DSL Groovy et ANTLR, sous licence LGPL v3 (voir [LICENSE](LICENSE)). Les autres implémentations du zoo ont été retirées.
+
+Les passages suivants sont repris tels quels du README d'origine.
+
+### Domain Description
+
+ArduinoML is an example of a _Domain Specific Language_ (DSL), designed to model simple application executed on top of Arduino boards. It is specific to this class of applications, _i.e._, allowing anyone to model simple pieces of software that bind sensors to actuators.
+
+For example, let’s consider the following scenario: _“As a user, considering a button and a LED, I want to switch on the LED after pushing the button. Pushing the button again will switch it off, and so on”_. The essence of ArduinoML is to support the definition of such an application.
+
+![](docs/platform_small.png)
+
+### Repository Organization
+
+  * `docs` contains the documentation that exists on ArduinoML (basically a description of the kernel)
+  * `kernels` contains models and implementations of the abstract syntax of the language.
+  * `embeddeds` defines several alternative implementations of ArduinoML, embedded in host languages
+  * `externals` defines several alternative implementations of ArduinoML, as external languages.
+
+Dans ce dépôt, `embeddeds` ne contient plus que le DSL Groovy et `externals` que le DSL ANTLR (voir [Organisation du dépôt](#organisation-du-dépôt)).
+
+### References
+
+  * [2014] Sébastien Mosser, Philippe Collet, Mireille Blay-Fornarino. _“Exploiting the Internet of Things to Teach Domain-Specific Languages and Modeling”_ in Proceedings of the 10th Educators' Symposium @ MODELS 2014 (EduSymp'14), ACM, IEEE, pages 1-10, Springer LNCS, Valencia, Spain, 29 september 2014
+    * [Article](http://www.i3s.unice.fr/~mosser/_media/research/edusymp14.pdf), [Slides](http://www.i3s.unice.fr/~mosser/_media/research/edusymp14_slides.pdf)
