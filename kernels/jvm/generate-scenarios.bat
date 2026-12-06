@@ -1,4 +1,3 @@
-
 @echo off
 REM ==========================================================================
 REM Compile le kernel puis genere le code Arduino de chaque scenario.
@@ -24,17 +23,14 @@ if not %COMPILE_ERROR%==0 (
 
 echo [2/2] Generation des fichiers .ino...
 
-REM Detection automatique des classes Scenario*.java
+REM Detection automatique des modeles samples\Scenario*.java : un nouveau scenario est pris automatiquement
 for /r src\main\java %%F in (Scenario*.java) do (
     set NAME=%%~nF
-
-    REM Recuperation du package depuis le chemin du fichier
-    set CLASS=%%~nF
 
     REM Generation du fichier Arduino
     if not exist generated\!NAME! mkdir generated\!NAME!
 
-    java -cp out io.github.mosser.arduinoml.kernel.samples.!CLASS! > generated\!NAME!\!NAME!.ino
+    java -cp out io.github.mosser.arduinoml.kernel.samples.!NAME! > generated\!NAME!\!NAME!.ino
     set RUN_ERROR=!ERRORLEVEL!
     for %%I in (generated\!NAME!\!NAME!.ino) do set SIZE=%%~zI
     set OK=0

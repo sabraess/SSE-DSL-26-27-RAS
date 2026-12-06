@@ -35,7 +35,7 @@ externals/antlr/               DSL externe (ANTLR)
   src/main/antlr4/.../Arduinoml.g4   grammaire
   src/main/resources/          scenario1..4, scenarioLcd, scenarioFireAlarm (.arduinoml)
   generate-scenarios.bat
-docs/                          diagramme de classes, shield, doc des scénarios
+docs/                          diagramme de classes, doc des scénarios, doc et exemples d'origine
 ```
 
 Les deux DSL partagent le même kernel. Chacun ne fait que lire sa syntaxe et construire les objets du kernel. La suite est commune :
@@ -179,7 +179,7 @@ Les différences de syntaxe viennent du langage hôte Groovy :
 - `temp > 600` y serait évalué comme une vraie comparaison, d'où `above` et `below` ;
 - `not` et les parenthèses ne peuvent pas s'enchaîner dans une phrase.
 
-La syntaxe complète et son fonctionnement sont décrits dans [docs/scenarios-dsl.md](docs/scenarios-dsl.md) et dans le rapport.
+La syntaxe des scénarios de base est détaillée dans [docs/scenarios-dsl.md](docs/scenarios-dsl.md). La syntaxe complète, extensions comprises (BNF des deux DSL), est dans le rapport.
 
 ---
 
