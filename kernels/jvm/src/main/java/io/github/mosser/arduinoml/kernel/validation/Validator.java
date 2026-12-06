@@ -26,6 +26,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Vérifie un modèle ArduinoML AVANT la génération de code.
@@ -56,6 +60,7 @@ public class Validator {
 			}
 		}
 		checkAnalogPins(app);
+		checkReachableStates(app);
 
         if (app.getInitial() == null) {
             errors.add("Aucun etat initial declare");
@@ -212,6 +217,30 @@ public class Validator {
 				} else if (!app.getBricks().contains(brick)) {
 					errors.add(where + "la brique '" + brick.getName() + "' n'est pas declaree dans les briques");
 				}
+			}
+		}
+	}
+
+	/** Chaque état doit pouvoir être atteint depuis l'état initial, sinon il ne sert à rien. */
+	private void checkReachableStates(App app) {
+		if (app.getInitial() == null) {
+			return;
+		}
+		Set<State> reached = new HashSet<>();
+		Deque<State> toVisit = new ArrayDeque<>();
+		toVisit.push(app.getInitial());
+		while (!toVisit.isEmpty()) {
+			State state = toVisit.pop();
+			if (reached.add(state)) {
+				for (Transition transition : state.getTransitions()) {
+					toVisit.push(transition.getNext());
+				}
+			}
+		}
+		for (State state : app.getStates()) {
+			if (!reached.contains(state)) {
+				errors.add("L'etat '" + state.getName() + "' n'est jamais atteint depuis l'etat initial '"
+						+ app.getInitial().getName() + "'");
 			}
 		}
 	}
